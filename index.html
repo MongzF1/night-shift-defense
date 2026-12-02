@@ -1,0 +1,3047 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Defend Lamplight Depot, investigate the missing crew, and stop a monster machine in a three-chapter pixel-art game.">
+<meta name="theme-color" content="#0e1519">
+<title>Night Shift Defense</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #0c1216;
+    --panel: #141e25;
+    --edge: #34464b;
+    --paper: #f5eed9;
+    --muted: #b0bfbc;
+    --mint: #a5e3b9;
+    --amber: #f8c779;
+    --red: #ff9982;
+    --mono: "Lucida Console", "Courier New", monospace;
+    font: 16px/1.45 system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at top, #243232, var(--ink) 70%); color: var(--paper); }
+  main { width: min(1180px, 100%); margin: auto; padding: clamp(9px, 2.25vw, 25px); }
+  h1, h2, p { margin: 0; }
+  .top, .readouts, .meter-label, .menu-row, .menu-footer, .tray, .slot-head { display: flex; align-items: center; gap: 10px; }
+  .top { justify-content: space-between; margin-bottom: 10px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark { color: var(--amber); font-size: 1.15rem; line-height: 1; background: #302a26; padding: 7px; border: 1px solid #62513c; }
+  .brand h1, h2, .label, .tag, .coin, kbd, .readouts, .menu-row { font-family: var(--mono); }
+  .brand h1 { font-size: clamp(.95rem, 2.8vw, 1.35rem); line-height: 1.05; text-transform: uppercase; letter-spacing: -.045em; }
+  .top .tag { color: var(--muted); font-size: .8125rem; text-align: right; }
+  .opening {
+    position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 24px;
+    background: radial-gradient(ellipse at center, #162427, #080d12 72%); text-align: center;
+  }
+  .opening-card {
+    max-width: 22ch; color: var(--mint); font: bold clamp(1.25rem, 4vw, 2.75rem)/1.3 var(--mono);
+    text-wrap: balance;
+  }
+  .opening-card[data-title="true"] {
+    color: var(--paper); font-size: clamp(2.35rem, 7vw, 5rem); line-height: 1.04;
+    letter-spacing: -.055em; text-transform: uppercase; text-shadow: 4px 4px #34574b;
+  }
+  .opening-skip {
+    position: absolute; bottom: max(24px, env(safe-area-inset-bottom)); color: var(--muted); font-size: .875rem;
+  }
+  .stage { position: relative; isolation: isolate; border: 1px solid var(--edge); box-shadow: 0 18px 55px #0007; background: #101721; overflow: hidden; }
+  #yard { filter: brightness(var(--yard-light, 1)); width: 100%; height: auto; display: block; image-rendering: pixelated; }
+  .map-frame { position: relative; }
+  .combat-strip { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: min(75%, 350px); pointer-events: none; }
+  .boss-meter, .armor-note { padding: 5px 9px; background: #141d25ed; border: 1px solid #685048; font: bold .8125rem/1.35 var(--mono); }
+  .boss-meter progress { --meter: #f2a16f; margin-top: 4px; }
+  .armor-note { width: max-content; max-width: 100%; margin: 5px auto 0; color: var(--amber); }
+  .objective { position: absolute; top: 8px; left: 8px; max-width: 85%; padding: 5px 8px; border: 1px solid #79684b; background: #181e29ed; color: #f9d38c; font-size: .875rem; pointer-events: none; }
+  .escape-lights { position: absolute; inset: 0; pointer-events: none; }
+  .escape-lights[data-side="left"] { box-shadow: inset 30px 0 48px #ff202590, inset -8px 0 #79151a80; }
+  .escape-lights[data-side="right"] { box-shadow: inset -30px 0 48px #ff202590, inset 8px 0 #79151a80; }
+  .escape-count {
+    position: absolute; left: 50%; top: 16%; transform: translateX(-50%); padding: 4px 18px 8px;
+    background: #fffdf3; color: #301515; border: 4px solid #b8202d; text-align: center;
+    box-shadow: 0 4px 0 #541b25, 0 5px 24px #4c0e15a8; pointer-events: none;
+  }
+  .escape-count b { display: block; font: bold clamp(2.5rem, 8vw, 5.25rem)/.95 var(--mono); }
+  .escape-count span { font: bold .8rem var(--mono); letter-spacing: .18em; }
+  @keyframes alarm-left { from { background: #ffd0c7; } to { background: #fffdf3; } }
+  @keyframes alarm-right { from { background: #ffd0c7; } to { background: #fffdf3; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .escape-count[data-side="left"] { animation: alarm-left .42s both; }
+    .escape-count[data-side="right"] { animation: alarm-right .42s both; }
+  }
+  #scene-note { color: var(--amber); font-size: .875rem; margin-top: 8px; }
+  .guide-target { position: absolute; left: var(--guide-x); top: var(--guide-y); transform: translate(-50%, -100%); color: #fff0b4; text-shadow: 0 2px #071415, 1px 0 #071415; font: bold clamp(1.2rem, 3.6vw, 2.1rem)/1 var(--mono); pointer-events: none; }
+  .guide-box { margin-top: 8px; padding: 11px 14px; border: 1px solid #77998b; border-left: 4px solid var(--mint); background: #182932; }
+  main:has(#guide:not([hidden])) { width: min(100%, 1080px, max(420px, calc((100svh - 235px) * 1.6))); }
+  .guide-box h2 { font-size: 1.1rem; margin: 3px 0 6px; }
+  .guide-keys { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--mint); font-size: .875rem; margin-top: 8px; }
+  .slot[data-pointed="true"] { outline: 2px solid var(--amber); outline-offset: -2px; }
+  .slot[data-pointed="true"]::before { content: "↓"; color: var(--amber); padding-right: 6px; font-weight: bold; }
+  .cutscene[data-scene="briefing"] { background: linear-gradient(0deg, #251819 15%, #5c302c7a); }
+  .cutscene[data-scene="epilogue"] { background: linear-gradient(0deg, #281b18 12%, #7842336e); }
+  #menu[data-screen="cosmetics"] { justify-items: start; padding-left: clamp(14px, 8vw, 90px); }
+  #menu[data-screen="cosmetics"] .panel { width: min(100%, 390px); }
+  #outfit-preview { float: right; width: 72px; margin: 0 0 4px 9px; background: #23383b; border: 1px solid #658879; image-rendering: pixelated; }
+  .stage[data-blur="true"] #yard { filter: blur(4px) brightness(var(--yard-light, 1)); }
+  .readouts {
+    position: relative; gap: clamp(6px, 2vw, 20px); justify-content: space-between;
+    padding: 9px clamp(8px, 1.5vw, 16px); background: #111a23f0; border-bottom: 1px solid var(--edge);
+    font-size: clamp(.75rem, 1.6vw, .875rem); line-height: 1.3;
+  }
+  .night-box { min-width: 88px; }
+  #night, #time { color: var(--mint); font-weight: bold; }
+  #phase { color: var(--muted); margin-left: 6px; }
+  .gauge { flex: 1; max-width: 184px; min-width: 44px; }
+  .meter-label { justify-content: space-between; margin-bottom: 4px; gap: 4px; }
+  .coin { color: var(--amber); font-weight: bold; white-space: nowrap; }
+  progress { display: block; width: 100%; height: 6px; appearance: none; border: 0; background: #344049; }
+  progress::-webkit-progress-bar { background: #344049; }
+  progress::-webkit-progress-value { background: var(--meter, var(--mint)); }
+  progress::-moz-progress-bar { background: var(--meter, var(--mint)); }
+  .overlay { position: absolute; inset: 0; display: grid; justify-items: center; align-items: center; padding: 15px; overflow: auto; background: #0b141ab8; }
+  #menu { z-index: 2; }
+  .overlay[data-screen="title"] {
+    justify-items: start; align-items: center; padding: clamp(16px, 5.5vw, 60px);
+    background: linear-gradient(90deg, #0b151cf5, #0b141ac2 54%, #0b141a28);
+  }
+  .panel {
+    width: min(100%, 435px); padding: clamp(14px, 2.5vw, 24px);
+    background: #142128; border: 1px solid #697f77; box-shadow: 5px 5px 0 #080e15, inset 0 3px var(--mint);
+  }
+  [data-screen="title"] .panel { width: min(100%, 445px); background: transparent; box-shadow: none; border: 0; padding: 0; }
+  .label { color: var(--mint); font-size: .875rem; letter-spacing: .085em; text-transform: uppercase; }
+  h2 { margin: 5px 0 10px; font-size: clamp(1.2rem, 3vw, 2rem); line-height: 1.02; letter-spacing: -.055em; text-transform: uppercase; }
+  [data-screen="title"] h2 { font-size: clamp(2rem, 6vw, 4.1rem); max-width: 420px; line-height: .92; text-shadow: 4px 4px 0 #273d36; }
+  .panel p { color: #d4ddd5; font-size: .9375rem; white-space: pre-line; }
+  .menu-list { display: grid; gap: 5px; margin: 13px 0 0; max-width: 360px; }
+  .menu-row {
+    justify-content: space-between; min-height: 34px; padding: 5px 9px; border: 1px solid #364c50;
+    background: #192a31; color: var(--paper); font-weight: bold; font-size: .9375rem;
+  }
+  .menu-row[aria-selected="true"] { border-color: #92c9ac; background: #2a4941; box-shadow: inset 3px 0 var(--mint); }
+  .menu-row[aria-disabled="true"] { color: #9aa8a8; }
+  .menu-value { color: var(--amber); font-size: .875rem; text-align: right; }
+  .menu-footer { margin-top: 12px; font-size: .8125rem; gap: 5px 14px; flex-wrap: wrap; color: var(--muted); }
+  .menu-note { min-height: 1.4em; margin-top: 7px; color: var(--amber); font-size: .875rem; }
+  kbd { display: inline-block; padding: .05em .34em; border: 1px solid #677a7d; border-bottom-width: 2px; border-radius: 3px; background: #1a282e; color: var(--paper); font-size: .875rem; }
+  .prompt { color: var(--mint); margin-top: 14px; font-weight: bold; }
+  .cutscene {
+    justify-items: stretch; align-items: stretch; padding: 0;
+    background: linear-gradient(0deg, #10191f 12%, #171f2945 100%);
+  }
+  .scene-layout { display: grid; grid-template-columns: 48% 1fr; align-items: center; gap: 6px; padding: clamp(12px, 3vw, 44px); margin: auto; width: min(100%, 930px); }
+  #portrait { filter: brightness(var(--yard-light, 1)); width: 100%; max-height: 405px; image-rendering: pixelated; object-fit: contain; }
+  .speech {
+    position: relative; margin-left: 8px; border: 2px solid #aadab4; padding: clamp(12px, 2.4vw, 26px);
+    background: #132029; box-shadow: 5px 6px 0 #080f18; align-self: center;
+  }
+  .speech::before { content: ""; position: absolute; left: -10px; top: 40%; width: 14px; height: 14px; transform: rotate(45deg); background: #132029; border-left: 2px solid #aadab4; border-bottom: 2px solid #aadab4; }
+  .speech p { color: var(--paper); font-size: clamp(.93rem, 2.05vw, 1.21rem); }
+  .speech .label { margin-bottom: 8px; }
+  .speech .prompt { font-size: .875rem; }
+  @keyframes portrait-arrival {
+    from { transform: scale(.93); opacity: .65; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #portrait[data-page="even"] { animation: portrait-arrival .26s steps(5, end); }
+    #portrait[data-page="odd"] { animation: portrait-arrival .26s steps(5, end); animation-name: portrait-return; }
+    @keyframes portrait-return {
+      from { transform: scale(.93); opacity: .65; }
+      to { transform: scale(1); opacity: 1; }
+    }
+  }
+  .tray { align-items: stretch; gap: 0; border: 1px solid var(--edge); border-top: 0; }
+  .slot { flex: 1 1 0; padding: 7px 9px; background: #17242c; color: var(--paper); border-bottom: 2px solid transparent; min-width: 0; }
+  .slot + .slot { border-left: 1px solid var(--edge); }
+  .slot[data-selected="true"] { background: #2a413c; border-bottom-color: var(--mint); }
+  .slot[data-locked="true"] { color: #a1b0b1; background: #151e25; }
+  .slot-head { font-weight: 700; font-size: .875rem; }
+  .slot small { display: block; color: var(--amber); font-size: .8125rem; }
+  .mutation-panel {
+    width: min(100%, 620px); display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: 12px;
+  }
+  #wheel { width: 100%; max-width: 288px; height: auto; display: block; }
+  .mutation-panel > div { min-width: 0; }
+  #mutation-name { color: var(--amber); }
+  .foot { min-height: 31px; display: flex; align-items: baseline; gap: 3px 14px; flex-wrap: wrap; padding-top: 7px; color: var(--muted); font-size: .875rem; }
+  #radio { flex: 1 1 285px; }
+  #feedback { color: var(--amber); }
+  @media (max-width: 680px) {
+    .stage:has(.overlay:not([hidden])) { min-height: 385px; display: grid; align-items: center; }
+    .stage:has(.cutscene:not([hidden])) { min-height: 325px; }
+    .top .tag, #phase { display: none; }
+    .readouts { line-height: 1; }
+    .night-box { min-width: 68px; }
+    .slot-head { gap: 4px; }
+  }
+  @media (max-width: 380px) {
+    .stage:has(.overlay:not([hidden])) { min-height: 402px; }
+    .meter-label span:last-child { display: none; }
+    .slot { padding: 4px; }
+  }
+  @media (max-width: 540px) {
+    .mutation-panel { grid-template-columns: 1fr; gap: 4px; text-align: center; justify-items: center; }
+    #wheel { max-width: 215px; }
+  }
+</style>
+</head>
+<body>
+<div class="opening" id="opening" role="region" aria-label="Opening credits" hidden>
+  <p class="opening-card" id="opening-card" aria-live="polite"></p>
+  <span class="opening-skip"><kbd>Enter</kbd> Skip</span>
+</div>
+<main id="game">
+  <header class="top">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">✦</span><h1>Night Shift Defense</h1></div>
+    <span class="tag">LAMPLIGHT DEPOT</span>
+  </header>
+  <div class="stage" id="stage">
+    <div class="readouts" id="readouts" hidden>
+      <div class="night-box"><b id="night"></b><span id="phase"></span><br><span id="time"></span></div>
+      <div class="gauge" id="engine-gauge">
+        <div class="meter-label"><span>Engine</span><span id="health-text"></span></div>
+        <progress id="health" max="100" value="100" aria-label="Dawn Engine health"></progress>
+      </div>
+      <div class="gauge">
+        <div class="meter-label"><span>Rook</span><span id="rook-text"></span></div>
+        <progress id="rook-health" max="100" value="100" aria-label="Rook health"></progress>
+      </div>
+      <span class="coin" id="coins"></span>
+    </div>
+
+    <div class="map-frame">
+      <canvas id="yard" width="480" height="288" aria-label="Lamplight Depot battle yard">This game needs HTML5 canvas.</canvas>
+      <div class="combat-strip">
+        <div class="boss-meter" id="boss-meter" hidden>
+          <span id="boss-status">The Night Foreman</span>
+          <progress id="boss-health" aria-label="Night Foreman health" max="100" value="100"></progress>
+        </div>
+        <p class="armor-note" id="armor-note" hidden>Turret resistance · 20%</p>
+      </div>
+      <div class="objective" id="objective" hidden></div>
+      <div class="escape-lights" id="escape-lights" aria-hidden="true" hidden></div>
+      <div class="escape-count" id="escape-count" role="timer" aria-label="Seconds to evacuate" hidden>
+        <span>EVACUATE</span><b id="escape-seconds"></b>
+      </div>
+      <span class="guide-target" id="guide-target" aria-hidden="true" hidden>▼</span>
+    </div>
+    <div class="overlay" id="menu" hidden>
+      <section class="panel">
+        <canvas id="outfit-preview" width="80" height="80" aria-label="Outfit preview" hidden></canvas>
+        <p class="label" id="menu-label"></p>
+        <h2 id="menu-title"></h2>
+        <p id="menu-copy"></p>
+        <div class="menu-list" id="menu-list" role="listbox" aria-label="Menu options"></div>
+        <div class="menu-note" id="menu-note" role="status"></div>
+        <div class="menu-footer"><span><kbd>↑</kbd> <kbd>↓</kbd> Select</span><span><kbd>Enter</kbd> Confirm</span><span id="menu-back"><kbd>Esc</kbd> Back</span><span id="menu-source"><kbd>C</kbd> Save HTML</span></div>
+      </section>
+    </div>
+    <div class="overlay" id="veil" hidden>
+      <section class="panel">
+        <div class="label" id="dialog-label"></div>
+        <h2 id="dialog-title"></h2>
+        <p id="dialog-copy"></p>
+        <div class="prompt"><kbd>Enter</kbd> <span id="dialog-action"></span></div>
+      </section>
+    </div>
+    <div class="overlay" id="mutation" hidden>
+      <section class="panel mutation-panel" aria-label="Nightly monster mutation">
+        <canvas id="wheel" width="288" height="288" aria-label="Mutation wheel"></canvas>
+        <div>
+          <p class="label" id="mutation-label">Nightly mutator</p>
+          <h2 id="mutation-name"></h2>
+          <p id="mutation-copy" role="status"></p>
+        </div>
+      </section>
+    </div>
+    <div class="overlay cutscene" id="cutscene" hidden>
+      <div class="scene-layout">
+        <canvas id="portrait" width="160" height="152" aria-label="Speaker portrait"></canvas>
+        <div class="speech">
+          <div class="label" id="speaker"></div>
+          <p id="subtitle"></p>
+          <p id="scene-note" hidden></p>
+          <div class="prompt"><kbd>Enter</kbd> <span id="scene-action">Next</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="tray" id="rack" aria-label="Quick inventory" hidden></div>
+  <section class="guide-box" id="guide" aria-label="Controls walkthrough" hidden>
+    <p class="label" id="guide-label"></p>
+    <h2 id="guide-title"></h2>
+    <p id="guide-copy" aria-live="polite"></p>
+    <div class="guide-keys"><span><kbd>Enter</kbd> <span id="guide-next">Next</span></span><span><kbd>Esc</kbd> Skip</span></div>
+  </section>
+  <div class="foot">
+    <span id="radio"></span>
+    <span id="help"></span>
+    <span id="feedback" role="status"></span>
+  </div>
+  <noscript>Turn on JavaScript in your browser to play Night Shift Defense.</noscript>
+</main>
+<script>
+"use strict";
+
+(() => {
+  // Balance and story. Times are in seconds and distances are in canvas pixels.
+  const TILE = 16;
+  const VIEW_W = 480;
+  const VIEW_H = 288;
+  const WIDTH = 720;
+  const HEIGHT = 464;
+  const ENGINE = { x: 360, y: 232 };
+  const SHOP = { x: 456, y: 280 };
+  const SHOP_REACH = 43;
+  const PREP_SECONDS = 38;
+  const LEGACY_KEY = "lamplight-night-shift-v1";
+  const SAVE_KEY = "lamplight-night-shift-v2";
+  const difficulties = [
+    { name: "Recruit", multiplier: 1 },
+    { name: "Veteran", multiplier: 1.40 },
+    { name: "Nightmare", multiplier: 1.85 }
+  ];
+  const waveCounts = [28, 50, 76];
+  const WHEEL_SPIN = 2.7;
+  const WHEEL_REVEAL = 1.65;
+  const WHEEL_TIME = WHEEL_SPIN + WHEEL_REVEAL;
+  const mutators = [
+    { name: "Speed", description: "Monsters move 24% faster.", color: "#518c7c", speed: 1.24 },
+    { name: "Strength", description: "Monster attacks deal 35% more damage.", color: "#ae674d", strength: 1.35 },
+    { name: "Health", description: "Monsters have 28% more health.", color: "#796094", health: 1.28 },
+    { name: "Swarm", description: "25% more monsters join the wave.", color: "#93713d", count: 1.25 }
+  ];
+  const weapons = [
+    { name: "Rivet Gun", range: 184, delay: .21, shots: [[0, 27]] },
+    { name: "Spread Gun", cost: 150, range: 226, delay: .27, shots: [[-.24, 15], [0, 25], [.24, 15]] },
+    { name: "Arc Gun", cost: 115, night: 3, range: 216, delay: .37, shots: [[0, 36]], penetration: 3 }
+  ];
+
+  const defenses = [
+    { name: "Sticky Pad", description: "Slows ground enemies", cost: 18, night: 1, range: 23, color: "#a0d57c" },
+    { name: "Rivet Turret", description: "Steady all-round fire", cost: 36, night: 1, range: 98, rate: .91, damage: 12, color: "#91e1b7" },
+    { name: "Roof Turret", description: "Prioritizes fliers", cost: 52, night: 2, range: 134, rate: .89, damage: 16, color: "#b0b4ff" },
+    { name: "Floodlight", description: "Cancels Wickwisp auras", cost: 42, night: 4, range: 78, color: "#ffd68a" }
+  ];
+  const turretKinds = [1, 2];
+  const creatures = {
+    drip:    { hp: 25, speed: 25,  bite: 5,  period: 1.22, coin: 1,  radius: 7,  color: "#69d3aa" },
+    bat:     { hp: 30, speed: 42,  bite: 4,  period: .94,  coin: 1,  radius: 8,  color: "#f89783", flies: true },
+    bin:     { hp: 84, speed: 17,  bite: 10, period: 1.45, coin: 2,  radius: 10, color: "#b3ad76" },
+    wisp:    { hp: 42, speed: 25,  bite: 5,  period: 1.14, coin: 2,  radius: 8,  color: "#e5a6e0", flies: true },
+    foreman: { hp: 1050, speed: 16, bite: 23, period: 2.35, coin: 18, radius: 19, color: "#f4bf72" },
+    borer:   { hp: 50, speed: 38, bite: 9, period: 1.1, coin: 2, radius: 9, color: "#ffac82" },
+    splice:  { hp: 76, speed: 33, bite: 13, period: 1.1, coin: 3, radius: 10, color: "#95dfd7" }
+  };
+  const gates = [
+    { x: 18,  y: 232, label: "DRAIN" },
+    { x: 360, y: 19,  label: "VENT" },
+    { x: 702, y: 232, label: "ALLEY" },
+    { x: 360, y: 445, label: "LIFT" }
+  ];
+  const stories = [
+    { title: "West Drain", seconds: 90, gates: [0], mix: ["drip", "drip", "bat"],
+      prep: "Protect the Dawn Engine for ninety seconds. The first group is coming out of the west drain.",
+      dawn: "The first group retreats. Rook finds a time card with four names and no clock-out marks." },
+    { title: "Two Ways In", seconds: 90, gates: [0, 1, 2], mix: ["drip", "bat", "bin", "bat", "drip", "bin"],
+      prep: "The roof vent and loading alley are open now. Aim along the roof route, then help your turrets with the armored Binbacks.",
+      dawn: "A broken transmitter crackles: four survivors. Whatever runs the lift still won’t accept the command from above." },
+    { title: "The Night Foreman", seconds: 90, gates: [0, 1, 2, 3], mix: ["bin", "bat", "drip", "wisp", "bin", "drip", "bat", "wisp"],
+      prep: "Watch the lift. Stay outside the Foreman’s warning ring, then fire at his open clock. I left emergency engine kits in your pouch." }
+  ];
+  const intro = [
+    ["mina", "Mina · Dispatch", "Rook, freeze. A drain cover just went past the security camera. Welcome to Lamplight, officer. I’m Mina. I was hoping to get through your security induction before the drain cover."],
+    ["rook", "Rook", "It bounced off my lunchbox. Please tell me the job listing meant a quiet security shift. I wore a suit."],
+    ["mina", "Mina · Dispatch", "That badge gives you access to the yard. If the Dawn Engine goes dark, the whole town goes with it. Buy your gear before the bell and hold the yard until sunrise."],
+    ["drip", "Something in the drain", "BLORP. [It spits out a badge stamped LOWER CREW, then tries to eat its own reflection.]"],
+    ["rook", "Rook", "It has a badge. Does it get hazard pay?"],
+    ["mina", "Mina · Dispatch", "Let me show you the yard before it asks about dental."]
+  ];
+  const briefings = {
+    2: [
+      ["rook", "Rook", "This time card says four people punched in. The last mark is forty years old. The foreman’s name has been scratched off."],
+      ["mina", "Mina · Dispatch", "Log it in the security file. Something’s opening the other gates. Get ready for a second wave."]
+    ],
+    3: [
+      ["foreman", "The Night Foreman", "SECURITY. OPEN THE CAGE. CREW STILL BELOW."],
+      ["rook", "Rook", "I need the lift keys and someone at dispatch. Smashing the engine wrecks both plans."],
+      ["mina", "Mina · Dispatch", "He can’t hear you through that helmet. Keep the engine lit, then we’ll figure out how to open the lift."]
+    ]
+  };
+  const rescue = [
+    ["rook", "Rook", "Sun’s up. Sending the charge to the lift… There! Four headlamps. I see four coming up."],
+    ["miner", "Tunnel miner", "Is that daylight? We passed the time guessing which day of the week it was. We were very sure about Tuesday."],
+    ["rook", "Rook", "It’s Wednesday. Welcome back."],
+    ["foreman", "The Night Foreman", "LOWER CREW. ALL ACCOUNTED FOR. CLOCKING OUT."],
+    ["mina", "Mina · Dispatch", "He punched out. The whole crew is topside. I made coffee. How many cups?"],
+    ["rook", "Rook", "Six cups and the overtime calculator. I’d put fresh batteries in it."],
+    ["miner", "Tunnel miner", "I can remember the bell and the lift. There’s nothing before that. My own name is missing. All four of us are missing the same years."]
+  ];
+  const chapterScenes = {
+    2: [
+      ["rook", "Rook", "Eli recognised his lunch tin, but not his own name. All four blanked out at the same time. I’m taking the lift back down before anyone has a chance to wipe the record."],
+      ["mina", "Mina · Dispatch", "’Definitely Plumbing’ just lit up on the lift panel. It’s going down without your key. Rook, grab the brake."],
+      ["rook", "Rook", "It skipped twelve. Something’s climbing up the cable. Tell the day shift I’ll be late with the handover."]
+    ],
+    3: [
+      ["mina", "Mina · Dispatch", "The recorder names Dr. Vale. He ran a memory experiment on the crew and sealed them in to hide it. Now his machine is releasing monsters that chew into the Earth’s core."],
+      ["vale", "Dr. Vale · Lab intercom", "I prefer ‘accelerated geological research.’ I would be happy to explain the difference after you leave."],
+      ["rook", "Rook", "Save it for the police. Mina, call them to the east gate. I’ll pull the feeds, break the release machine and bring Vale up."]
+    ]
+  };
+  const endingScenes = [
+    ["officer", "Officer Park", "Dr. Vale is in custody. We’ve sealed the lab entrance and taken the recorder into evidence. The core readings are already settling."],
+    ["miner", "Tunnel miner", "My name’s Eli. It’s on the recording. I remembered it halfway through my coffee."],
+    ["rook", "Rook", "Welcome back, Eli. If you remember who borrowed my wrench, that can wait until tomorrow."],
+    ["mina", "Mina · Dispatch", "Tomorrow’s shift is cancelled. I wrote ‘Earth still here’ on the work order and nobody knew how to dispute it."]
+  ];
+  const missions = {
+    3: {
+      title: "The Release Lab", start: { x: 65, y: 405 },
+      cache: { x: 105, y: 366 },
+      machine: { x: 359, y: 212 },
+      targets: [
+        { x: 146, y: 120, name: "West feed", objective: "Cut power at the west feed." },
+        { x: 569, y: 106, name: "East feed", objective: "Cut power at the east feed." },
+        { x: 359, y: 212, name: "Release machine", objective: "Shoot the exposed release machine." },
+        { x: 561, y: 327, name: "Control room", objective: "Get Dr. Vale from the control room." },
+        { x: 653, y: 242, name: "Police gate", objective: "Hand Dr. Vale over to Officer Park." },
+        { x: 65, y: 404, name: "Emergency lift", objective: "Reach the emergency lift and escape." }
+      ],
+      nests: [[130, 203], [276, 90], [445, 123], [533, 283], [210, 365], [645, 337]]
+    }
+  };
+  // Each sector contains three live assignments. Their clocks only run during play.
+  const assignmentSeconds = [108, 120, 132];
+  const sectors = {
+    1: [
+      { title: "Dispatch in the Dark", debrief: [
+        ["mina", "Mina · Dispatch", "The Foreman’s down and the Engine is still lit. The lift never came up. It says the shaft’s sealed for ‘administrative reasons.’ Since when does paperwork need a steel door?"],
+        ["rook", "Rook", "I’ll check the dispatch boards. My badge says security, and so far I’ve mostly secured a vending machine."],
+        ["miner", "Broken transmission", "Four of us. The siren stopped but the door didn’t open. If you can hear this, please knock twice."]
+      ], orders: [
+        ["survey", "Find the call", ["Check the dispatch switchboard", "Trace the ringing line to the yard booth", "Match the line to the four-person crew"]],
+        ["hold", "Get a signal through", ["Reboot the signal repeater", "Protect the repeater during the reply", "Record the two knocks"]],
+        ["relay", "Open the dispatch lock", ["Print the emergency work order", "Carry the order to the security reader", "Send the signed copy to Mina"]]
+      ]},
+      { title: "The Borrowed Key", debrief: [
+        ["rook", "Rook", "The lock wants a maintenance key issued in 1986. Do we have a drawer for those?"],
+        ["mina", "Mina · Dispatch", "We have a drawer for keys and a drawer for keys someone has given up on. Try the second one."],
+        ["rook", "Rook", "Someone scratched Vale Research into the last return slip. I’ll follow it along the yard."]
+      ], orders: [
+        ["survey", "Follow the return slips", ["Read the cabinet sign-out", "Recover the yard return slip", "Match the key number at the locker"]],
+        ["escort", "Guide the yard mechanic", ["Find Leda by the tool shed", "Bring Leda to the locked key safe", "Escort her to the service door"]],
+        ["hold", "Cut the seized latch", ["Start Leda’s cutting rig", "Protect it while the latch cools", "Collect the rescue key"]]
+      ]},
+      { title: "The Other Side of Town", debrief: [
+        ["mina", "Mina · Dispatch", "The rescue key fits, but the lift has no backup power. The old flood pumps still have their own line."],
+        ["rook", "Rook", "That’s what I like about this town. Every problem has a second problem with a separate utility bill."],
+        ["mina", "Mina · Dispatch", "Follow the pipe past the service road. You can borrow the line without flooding Main Street if you get the valves in order."]
+      ], orders: [
+        ["relay", "Route the backup feed", ["Tag the pump junction", "Carry the jumper to the auxiliary box", "Close the depot-side breaker"]],
+        ["hold", "Balance the water pressure", ["Start the bypass pump", "Guard its pressure test", "Log the green reading"]],
+        ["survey", "Check the service road", ["Inspect the crossing signal", "Check the floodgate footing", "Call in a clear access route"]]
+      ]},
+      { title: "Four Names on the Board", debrief: [
+        ["mina", "Mina · Dispatch", "The shift ledger has four clock-ins and no clock-outs. Someone covered the names with white tape."],
+        ["rook", "Rook", "I can still see the ink under it. I’ll copy it before anyone puts fresh tape on."],
+        ["miner", "Voice from the shaft", "You keep saying our names. I think one is mine. I wish I could tell you which."]
+      ], orders: [
+        ["survey", "Reconstruct the shift", ["Read the faded crew roster", "Compare the meal chits in the break area", "Copy the foreman’s handwritten addendum"]],
+        ["escort", "Walk the medic through", ["Meet the medic at the checkpoint", "Guide the medic around the drainage trench", "Reach the triage lights"]],
+        ["relay", "Send the missing-person report", ["Collect the surviving time cards", "Relay the names at dispatch", "Authorize a four-person rescue"]]
+      ]},
+      { title: "Raise the Cage", debrief: [
+        ["rook", "Rook", "One last test. If we get it wrong, we’ve built a very expensive way to ring the bell again."],
+        ["mina", "Mina · Dispatch", "Then let’s get it right. Four on the extraction roster. Backup line live. Start the cage down."]
+      ], orders: [
+        ["hold", "Load-test the rescue cage", ["Start the empty cage trial", "Cover the winch during its brake test", "Clear the red warning lamp"]],
+        ["relay", "Set the cage landing", ["Release the upper safety catch", "Send the landing code to the lower station", "Transfer power to the rescue circuit"]],
+        ["escort", "Bring the crew home", ["Meet the first miners at the cage", "Guide the crew past the unstable ramp", "Get all four to the floodlights"]]
+      ]}
+    ],
+    2: [
+      { title: "The Cage Goes Down", debrief: [
+        ["rook", "Rook", "Mina, the lift just skipped floor twelve. Something yanked on the cable from below."],
+        ["mina", "Mina · Dispatch", "I saw the counter jump. Get off at the maintenance shelf. There’s a recording down there labelled ‘play if we forget.’"],
+        ["rook", "Rook", "Listen to this. The voice starts with my badge number. I haven’t said it out loud yet."]
+      ], orders: [
+        ["hold", "Stop the runaway cage", ["Set the emergency brake", "Hold the landing while the cage settles", "Walk the cable back onto its guide"]],
+        ["survey", "Recover the warning tape", ["Inspect the scratched badge numbers", "Recover the crew recorder", "Play its backup track at the listening post"]],
+        ["relay", "Get the tape to the surface", ["Set the first repeater", "Carry the recorder to the next relay", "Verify Mina received the full message"]]
+      ]},
+      { title: "The Missing Shift", debrief: [
+        ["miner", "Eli · Archived tape", "If we wake up and don’t know each other, we’re Eli, Joan, Suresh and Bev. The one with the red lunch tin owes the others two biscuits."],
+        ["mina", "Mina · Dispatch", "This isn’t a cave-in record. It’s a human trial. Vale sent them back underground after the test failed."],
+        ["rook", "Rook", "Get a second copy somewhere he can’t reach."]
+      ], orders: [
+        ["survey", "Find the test record", ["Locate the numbered bunks", "Read the memory trial register", "Find the unsigned stop order"]],
+        ["escort", "Recover the damaged records cart", ["Unclip the cart from the infirmary rail", "Guide it past the collapsed alcove", "Bring its tapes to the playback room"]],
+        ["relay", "Preserve the evidence", ["Copy the trial tapes", "Take the originals to the shielded cabinet", "Transmit the stop order to Mina"]]
+      ]},
+      { title: "Below the Survey Line", debrief: [
+        ["rook", "Rook", "I can see orange light through the floor. Please tell me it’s a maintenance lamp the size of a bus."],
+        ["mina", "Mina · Dispatch", "That’s the top of a core fissure. Those things are feeding on it. The bigger the fissure gets, the farther the quakes spread."]
+      ], orders: [
+        ["survey", "Map the ruptures", ["Read the first tremor gauge", "Scan the hot fissure from the far side", "Match the tremors to the release pulses"]],
+        ["hold", "Run a core sample", ["Start the remote probe", "Cover the probe through its sweep", "Retrieve the specimen reading"]],
+        ["relay", "Save the core measurements", ["Plot the three feeding sites", "Carry the plot to the cold relay", "Send the quakes report to the surface"]]
+      ]},
+      { title: "The Transfer Route", debrief: [
+        ["mina", "Mina · Dispatch", "The oldest cages were sent to a lab built under the municipal survey office. Somebody crossed out the cost of the lift and called it ‘stationery.’"],
+        ["rook", "Rook", "I’ll follow the empty cages. Anything still moving can keep moving. All I need is the route and the entry code."]
+      ], orders: [
+        ["survey", "Follow the old cage route", ["Inspect the cable rail", "Read the transfer tags", "Copy the laboratory access code"]],
+        ["escort", "Move the abandoned survey trolley", ["Free the trolley from the cage spur", "Guide it past the specimen siding", "Dock at the control bridge"]],
+        ["hold", "Get a path across", ["Start the bridge drive", "Hold off the borers during deployment", "Seat the far-side bridge catch"]]
+      ]},
+      { title: "The Lift Under the Lift", debrief: [
+        ["rook", "Rook", "This door says Plumbing on the outside and Biosecurity on the inside."],
+        ["mina", "Mina · Dispatch", "Bring the three pieces of evidence to the lock. The recorder, the core scan and the code. Once it opens, run for the lift."]
+      ], orders: [
+        ["relay", "Open the sealed access", ["Load the crew recorder", "Load the core scan", "Enter the laboratory access code"]],
+        ["hold", "Spool up the lower lift", ["Start the service motor", "Guard the slow cable wind", "Release the lower gate"]],
+        ["escort", "Take the evidence downstairs", ["Retrieve the evidence case", "Carry it to the lab gate", "Board the lift with the case"]]
+      ]}
+    ],
+    3: [
+      { title: "Welcome to Vale Research", debrief: [
+        ["vale", "Dr. Vale · Intercom", "Please complete the visitor form. For purpose of visit, choose the option marked ‘none of your business.’"],
+        ["rook", "Rook", "I brought your missing crew report. Where do I put that?"],
+        ["mina", "Mina · Dispatch", "Three security checkpoints before you reach the lab proper. Get us a way in and a way back out."]
+      ], orders: [
+        ["survey", "Find a safe entry", ["Scan the visitor board", "Check the lab floor plan", "Locate the emergency exit circuit"]],
+        ["relay", "Spoof the visitor pass", ["Collect the blank access card", "Validate it at the service reader", "Send the floor plan to Officer Park"]],
+        ["hold", "Open the first security door", ["Start the door release", "Cover the reader during its reset", "Confirm the breach at the inside panel"]]
+      ]},
+      { title: "Specimen Hall", debrief: [
+        ["rook", "Rook", "The cages say Core Borer, Splice, and ‘Kevin, bites.’"],
+        ["vale", "Dr. Vale · Intercom", "Kevin was here when I rented the place."],
+        ["mina", "Mina · Dispatch", "Move the empty carriers. Then we can get at the feed conduits beneath them."]
+      ], orders: [
+        ["survey", "Identify the release line", ["Check the cage inventory", "Read the transport shutter logs", "Mark the conduit that leads to the machine"]],
+        ["escort", "Move the specimen carrier", ["Release the empty carrier", "Guide it along the loading track", "Park it clear of the maintenance hatch"]],
+        ["hold", "Vent the carrier bay", ["Open the pressure manifold", "Suppress the escape hatches during venting", "Lock the service hatch open"]]
+      ]},
+      { title: "The Second Set of Books", debrief: [
+        ["mina", "Mina · Dispatch", "Officer Park is on the service road. She needs proof that Vale ordered the crew locked in."],
+        ["rook", "Rook", "There are two ledgers. One says condemned; one says ‘still four in the shaft.’ I’m taking both."],
+        ["vale", "Dr. Vale · Intercom", "Those are working notes."]
+      ], orders: [
+        ["survey", "Find the sealed ledger", ["Open the archive index", "Locate the unedited trial ledger", "Read Vale’s lockout authorization"]],
+        ["relay", "Send the evidence to Park", ["Photograph the signed order", "Upload the crew trial logs", "Confirm the upload at the evidence terminal"]],
+        ["escort", "Get the originals to the handoff", ["Pack the original ledger", "Carry it past the server aisle", "Place it in Park’s evidence chute"]]
+      ]},
+      { title: "Cold Start", debrief: [
+        ["mina", "Mina · Dispatch", "The machine has two independent power feeds and a pressure loop on top of that."],
+        ["rook", "Rook", "He built everything twice except the exit. Let’s make sure the one he did build works."],
+        ["officer", "Officer Park", "I’ll meet you under the east light. Shut off the monster flow and we’ll take it from there."]
+      ], orders: [
+        ["survey", "Trace the live hardware", ["Read the west feed chart", "Tag the east feed cable", "Locate the pressure bypass"]],
+        ["relay", "Prepare the emergency exit", ["Find the lift release lever", "Restore power to the lift", "Test Park’s gate from inside"]],
+        ["hold", "Purge the pressure loop", ["Start the coolant purge", "Cover the valves during the pressure drop", "Confirm the shield can now be shut off"]]
+      ]},
+      { title: "The Release Chamber", debrief: [
+        ["vale", "Dr. Vale · Intercom", "You are approaching machinery that took me thirty years to build."],
+        ["rook", "Rook", "You can write that on your visitor form."],
+        ["mina", "Mina · Dispatch", "Verify the cut-off switches first. Once the machine breaks, the evacuation alarm will start."]
+      ], orders: [
+        ["relay", "Authorize the hard shutdown", ["Unlock the west safety isolator", "Unlock the east safety isolator", "Enter the hard shutdown code"]],
+        ["hold", "Verify the chamber is clear", ["Start the release track inspection", "Guard the alignment test", "Lock the track before it reopens"]],
+        ["survey", "Check the way out", ["Check the route to Vale’s room", "Check Officer Park’s rendezvous gate", "Test the red emergency lights"]]
+      ]}
+    ]
+  };
+
+  const guideSteps = [
+    { aim: "rook", title: "Meet Rook", copy: "Move with WASD or the arrow keys. Try it now. Rook aims in the last direction you move." },
+    { aim: "engine", title: "Keep the engine lit", copy: "The Dawn Engine powers the town. Protect it until sunrise. The top bars show the engine’s health and yours." },
+    { aim: "shop", title: "Visit the supply booth", copy: "Press E near the green cross during prep. Buy a turret, then face an empty tile and press Space to place it. Use B to choose another turret you own." },
+    { aim: 0, title: "Aim and shoot", copy: "Hold Space during a wave to fire. Press 1 for the Rivet Gun. Press 2 to select or cycle through any upgrade guns you buy." },
+    { aim: 2, title: "Use a medkit", copy: "Press 3 or Q to use a medkit. If the engine needs help, press R to use an engine kit from the booth." },
+    { aim: "bell", title: "Get ready for the first bell", copy: "Enter starts prep after this walkthrough. During prep, Enter rings the bell early. The mutation wheel spins before enemies arrive. Esc opens the pause menu during play." }
+  ];
+  const outfits = [
+    { name: "Depot Teal", cost: 0, colors: {} },
+    { name: "Ember Jacket", cost: 35, colors: { g: "#633c3c", t: "#af5244", T: "#ed9367" } },
+    { name: "Moonlight Blues", cost: 50, colors: { g: "#393b6c", t: "#6060aa", T: "#9e9fe7", y: "#7a8bbc", Y: "#d5e8ff" } },
+    { name: "Gold Shift", cost: 70, colors: { g: "#67502d", t: "#ba873d", T: "#f7d481", y: "#ac6456", Y: "#ffe4af" } }
+  ];
+  const supplies = [
+    { name: "Medkit", key: "medkits", price: 12, bank: 16, detail: "3 or Q restores 44 Rook health." },
+    { name: "Engine kit", key: "parts", price: 16, bank: 20, detail: "R restores 28 engine health." }
+  ];
+
+  const byId = id => document.getElementById(id);
+  const ui = Object.fromEntries([
+    "game", "opening", "opening-card",
+    "stage", "yard", "readouts", "night", "phase", "time", "coins", "health", "health-text",
+    "rook-health", "rook-text", "radio", "veil", "dialog-label", "dialog-title", "dialog-copy",
+    "dialog-action", "rack", "help", "feedback", "cutscene", "portrait", "speaker", "subtitle",
+    "scene-action", "menu", "menu-label", "menu-title", "menu-copy", "menu-list", "menu-note", "menu-back", "menu-source",
+    "mutation", "wheel", "mutation-label", "mutation-name", "mutation-copy", "boss-meter", "boss-status", "boss-health", "armor-note",
+    "guide", "guide-label", "guide-title", "guide-copy", "guide-next", "guide-target", "outfit-preview",
+    "objective", "engine-gauge", "scene-note", "escape-count", "escape-lights", "escape-seconds"
+  ].map(id => [id, byId(id)]));
+  const ctx = ui.yard.getContext("2d", { alpha: false });
+  ctx.imageSmoothingEnabled = false;
+  const portrait = ui.portrait.getContext("2d", { alpha: false });
+  portrait.imageSmoothingEnabled = false;
+  const wheel = ui.wheel.getContext("2d");
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  const openingCards = [
+    { text: "Produced by an 8th grader who was bored", seconds: 2.4 },
+    { text: "I present", seconds: 1.45 },
+    { text: "Night Shift Defense", seconds: 2.1 }
+  ];
+  const openingDuration = openingCards.reduce((total, card) => total + card.seconds, 0);
+  const openingFade = .42;
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const center = tile => tile * TILE + TILE / 2;
+  const held = new Set();
+
+  let audio;
+  let phase = "menu";
+  let openingElapsed = null;
+  let openingIndex = -1;
+  let screen = null;
+  let menuIndex = 0;
+  let menuRows = [];
+  let scenePage = 0;
+  let timeLeft = 0;
+  let waveTime = 0;
+  let visualTime = 0;
+  let noticeTime = 0;
+  let engineFlash = 0;
+  let bossCue = false;
+  let selected = -1;
+  let checkpoint = null;
+  let enemies = [];
+  let bullets = [];
+  let particles = [];
+  let rings = [];
+  let schedule = [];
+  let nextSpawn = 0;
+  let enemySerial = 0;
+  let autosave = 0;
+  let alarmSecond = null;
+  const rook = playerStart();
+  const camera = { x: 0, y: 0 };
+  let radioText = "";
+  let profile = loadProfile();
+  let run = newRun(1);
+
+  function playerStart() {
+    return { x: ENGINE.x - 48, y: ENGINE.y, dx: -1, dy: 0, hp: 100, cooldown: 0, stagger: 0, invincible: 0, moving: false };
+  }
+
+  function newRun(difficulty) {
+    return { campaignVersion: 2, chapter: 1, sector: 0, adventure: null, chapterOnePayout: 0, night: 1, health: 100, rookHealth: 100, coins: 54, difficulty, medkits: 1, parts: 0,
+      stock: [0, 0, 0, 0], weapon: 0, hasSpread: false, hasArc: false, mutation: null, mutationNight: 0,
+      builds: [] };
+  }
+
+  function loadProfile() {
+    const clean = { bank: 0, medkits: 0, parts: 0, active: null, ending: null, outfit: 0, wardrobe: [0],
+      settings: { brightness: 100, volume: 30 } };
+    try {
+      const current = JSON.parse(localStorage.getItem(SAVE_KEY));
+      if (current && current.settings) return { ...clean, ...current };
+      const old = JSON.parse(localStorage.getItem(LEGACY_KEY));
+      if (!old || old.night < 1 || old.night > 7 || !Array.isArray(old.builds) || old.health <= 0) return clean;
+      const carried = { ...newRun(0), campaignVersion: 0, night: old.night, health: old.health, coins: old.coins,
+        builds: old.builds.map(d => ({ ...d, x: d.x + ENGINE.x - 248, y: d.y + ENGINE.y - 152 })) };
+      clean.active = { phase: "prep", timeLeft: PREP_SECONDS, waveTime: 0, scenePage: 0, nextSpawn: 0,
+        selected: 1, run: carried, checkpoint: carried, rook: playerStart(), enemies: [], bullets: [], radioText: "" };
+    } catch { /* Storage may be unavailable. */ }
+    return clean;
+  }
+
+  function storeProfile() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(profile));
+      return true;
+    } catch { return false; }
+  }
+
+  function snapshot() {
+    return structuredClone({ ...run, rookHealth: rook.hp });
+  }
+
+  function saveProgress() {
+    if (["intro", "tutorial", "briefing", "prep", "wheel", "wave", "dawn", "over", "epilogue", "chapter", "sector", "adventure", "finale", "win"].includes(phase)) {
+      profile.active = structuredClone({ phase, timeLeft, waveTime, scenePage, nextSpawn, selected,
+        checkpoint, run: snapshot(), rook, enemies, bullets, radioText, schedule, enemySerial });
+    }
+    return storeProfile();
+  }
+
+  function restoreProgress() {
+    closeScreen();
+    if (profile.ending) {
+      phase = "epilogue";
+      scenePage = Math.min(profile.ending.page, rescue.length - 1);
+      run.chapterOnePayout = profile.ending.payout;
+      run.coins = 0;
+      profile.ending = null;
+      showCutscene();
+      saveProgress();
+      return;
+    }
+    const state = structuredClone(profile.active);
+    const olderCampaign = state.run.campaignVersion !== 2;
+    ({ phase, timeLeft, waveTime, scenePage, nextSpawn, selected, checkpoint, run, enemies, bullets, radioText } = state);
+    const hasStock = Array.isArray(run.stock);
+    run = { ...newRun(run.difficulty), ...run };
+    if (checkpoint) checkpoint = { ...newRun(checkpoint.difficulty), ...checkpoint };
+    if (olderCampaign) {
+      run.campaignVersion = 2;
+      run.night = clamp(Math.ceil(run.night * 3 / 7), 1, 3);
+      if (run.chapter > 1 && !["finale", "win"].includes(phase)) {
+        openSector(0);
+        return;
+      }
+      if (run.chapter === 1 && !["intro", "tutorial", "epilogue"].includes(phase)) {
+        beginPrep();
+        tell("Earlier shift imported. Continue from this round’s prep.");
+        return;
+      }
+    }
+    if (phase === "prep") {
+      refundRetiredDefenses(run);
+      if (checkpoint) refundRetiredDefenses(checkpoint);
+    }
+    if (!hasStock || (selected >= 0 && !run.stock[selected])) selected = run.stock.findIndex(Boolean);
+    Object.assign(rook, state.rook);
+    enemySerial = state.enemySerial ?? 0;
+    for (const enemy of enemies) enemy.id ??= ++enemySerial;
+    for (const d of run.builds) {
+      d.cooldown ??= 0;
+      d.stalled ??= 0;
+    }
+    particles = [];
+    rings = [];
+    engineFlash = 0;
+    bossCue = false;
+    autosave = 0;
+    schedule = phase === "wave" ? state.schedule ?? makeSchedule(run.night, run.mutation) : [];
+    ui.radio.textContent = radioText || `Mina · ${stories[run.night - 1].prep}`;
+    if (["intro", "briefing", "epilogue", "chapter", "sector", "finale"].includes(phase)) showCutscene();
+    if (phase === "win") showWin();
+    if (phase === "tutorial") showGuide();
+    if (phase === "wheel") updateWheel();
+    if (phase === "dawn") showDawn();
+    if (phase === "over") showLoss();
+    updateCamera(true);
+  }
+
+  function resumeAudio() {
+    if (!profile.settings.volume) return;
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    try {
+      audio ||= new Audio();
+      if (audio.state !== "running") audio.resume().catch(() => {});
+    } catch { /* The game is playable with sound off. */ }
+  }
+
+  function sound(frequency, duration = .12, type = "square", volume = .04, end = frequency) {
+    if (!profile.settings.volume || !audio || audio.state !== "running") return;
+    const now = audio.currentTime;
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(frequency, now);
+    gain.gain.setValueAtTime(volume * profile.settings.volume / 100, now);
+    gain.gain.exponentialRampToValueAtTime(.0001, now + duration);
+    osc.frequency.exponentialRampToValueAtTime(end, now + duration);
+    osc.connect(gain);
+    gain.connect(audio.destination);
+    osc.start();
+    osc.stop(now + duration);
+  }
+
+  function dialog(label, title, copy, action) {
+    ui.veil.hidden = false;
+    ui["dialog-label"].textContent = label;
+    ui["dialog-title"].textContent = title;
+    ui["dialog-copy"].textContent = copy;
+    ui["dialog-action"].textContent = action;
+  }
+
+  function radio(title, copy) {
+    radioText = `${title} · ${copy}`;
+    ui.radio.textContent = radioText;
+  }
+
+  function tell(message) {
+    ui.feedback.textContent = message;
+    noticeTime = 3.4;
+  }
+
+  function finishOpening() {
+    openingElapsed = null;
+    ui.opening.hidden = true;
+    ui.game.inert = false;
+  }
+
+  function updateOpening(dt) {
+    if (openingElapsed === null) return;
+    openingElapsed += dt;
+    if (openingElapsed >= openingDuration) return finishOpening();
+
+    let offset = openingElapsed;
+    let index = 0;
+    while (index < openingCards.length - 1 && offset >= openingCards[index].seconds) {
+      offset -= openingCards[index].seconds;
+      index++;
+    }
+    const card = openingCards[index];
+    if (index !== openingIndex) {
+      ui["opening-card"].textContent = card.text;
+      ui["opening-card"].dataset.title = String(index === openingCards.length - 1);
+      openingIndex = index;
+    }
+    ui["opening-card"].style.opacity = reducedMotion ? 1 :
+      clamp(Math.min(offset, card.seconds - offset) / openingFade, 0, 1);
+    ui.opening.style.opacity = reducedMotion ? 1 : clamp((openingDuration - openingElapsed) / openingFade, 0, 1);
+  }
+
+  function showMenu() {
+    phase = "menu";
+    ui.veil.hidden = true;
+    ui.cutscene.hidden = true;
+    ui.mutation.hidden = true;
+    ui.guide.hidden = true;
+    ui["guide-target"].hidden = true;
+    ui.radio.textContent = "";
+    ui.feedback.textContent = "";
+    enemies = [];
+    bullets = [];
+    particles = [];
+    rings = [];
+    run = newRun(1);
+    Object.assign(rook, playerStart());
+    updateCamera(true);
+    openScreen("title");
+  }
+
+  function showCutscene() {
+    const scenes = currentScenes();
+    const [artName, name, copy] = scenes[scenePage];
+    ui.cutscene.hidden = false;
+    ui.cutscene.dataset.scene = phase;
+    ui.speaker.textContent = phase === "chapter" ? `Chapter ${run.chapter} · ${name}` : phase === "sector" ? `${sectorDefinition().title} · ${name}` : name;
+    ui.subtitle.textContent = copy;
+    const note = ui["scene-note"];
+    note.hidden = phase !== "chapter" || run.chapter !== 2 || scenePage !== 0 || !run.chapterOnePayout;
+    if (!note.hidden) note.textContent = `${run.chapterOnePayout} depot coins banked in the title-screen shop.`;
+    ui.portrait.setAttribute("aria-label", name);
+    ui.portrait.dataset.page = scenePage % 2 ? "odd" : "even";
+    ui["scene-action"].textContent = scenePage < scenes.length - 1 ? "Next" :
+      { intro: "Walkthrough", briefing: "Prep yard", epilogue: "Investigate", chapter: "Enter chapter", sector: "Start assignment", finale: "Campaign complete" }[phase];
+    paintPortrait(artName);
+  }
+
+  function currentScenes() {
+    if (phase === "intro") return intro;
+    if (phase === "briefing") return briefings[run.night];
+    if (phase === "chapter") return chapterScenes[run.chapter];
+    if (phase === "sector") return sectorDefinition().debrief;
+    if (phase === "finale") return endingScenes;
+    return rescue;
+  }
+
+  function startGuide() {
+    phase = "tutorial";
+    scenePage = 0;
+    Object.assign(rook, playerStart());
+    updateCamera(true);
+    showGuide();
+    saveProgress();
+  }
+
+  function showGuide() {
+    const step = guideSteps[scenePage];
+    ui.cutscene.hidden = true;
+    ui.guide.hidden = false;
+    ui["guide-label"].textContent = `Yard walkthrough · ${scenePage + 1}/${guideSteps.length}`;
+    ui["guide-title"].textContent = step.title;
+    ui["guide-copy"].textContent = step.copy;
+    ui["guide-next"].textContent = scenePage === guideSteps.length - 1 ? "Start prep" : "Next";
+    slots.forEach(({ slot }, i) => { slot.dataset.pointed = String(step.aim === i); });
+    guidePointer();
+  }
+
+  function guidePointer() {
+    const aim = guideSteps[scenePage].aim;
+    const target = ui["guide-target"];
+    const point = { rook, engine: ENGINE, shop: SHOP }[aim];
+    target.hidden = !point && aim !== "bell";
+    if (target.hidden) return;
+    const top = aim === "bell";
+    const x = top ? 8 : clamp((point.x - camera.x) / VIEW_W * 100, 3, 97);
+    const y = top ? 15 : clamp((point.y - camera.y - 10) / VIEW_H * 100, 14, 99);
+    target.textContent = top ? "▲" : "▼";
+    target.style.setProperty("--guide-x", x + "%");
+    target.style.setProperty("--guide-y", y + "%");
+  }
+
+  function startNew(difficulty) {
+    closeScreen();
+    run = newRun(difficulty);
+    run.medkits += profile.medkits;
+    run.parts += profile.parts;
+    profile.medkits = 0;
+    profile.parts = 0;
+    profile.ending = null;
+    checkpoint = null;
+    scenePage = 0;
+    phase = "intro";
+    timeLeft = 0;
+    showCutscene();
+    saveProgress();
+  }
+
+  function refundRetiredDefenses(state) {
+    for (const kind of [0, 3]) {
+      const placed = state.builds.filter(build => build.kind === kind).length;
+      state.coins += (placed + (state.stock[kind] ?? 0)) * defenses[kind].cost;
+      state.stock[kind] = 0;
+    }
+    state.builds = state.builds.filter(build => turretKinds.includes(build.kind));
+  }
+
+  function beginPrep(state = run) {
+    run = { ...state, stock: state.stock.slice(),
+      builds: state.builds.map(d => ({ ...d, cooldown: 0, stalled: 0, dim: false })) };
+    refundRetiredDefenses(run);
+    if (run.night === stories.length && !run.finalSupplies) {
+      run.parts += 4;
+      run.finalSupplies = true;
+    }
+    phase = "prep";
+    timeLeft = PREP_SECONDS;
+    waveTime = 0;
+    enemies = [];
+    bullets = [];
+    particles = [];
+    rings = [];
+    engineFlash = 0;
+    bossCue = false;
+    nextSpawn = 0;
+    enemySerial = 0;
+    autosave = 0;
+    Object.assign(rook, playerStart(), { hp: state.rookHealth });
+    selected = run.stock.findIndex(Boolean);
+    ui.veil.hidden = true;
+    ui.cutscene.hidden = true;
+    ui.mutation.hidden = true;
+    ui.guide.hidden = true;
+    ui["guide-target"].hidden = true;
+    slots.forEach(({ slot }) => { slot.dataset.pointed = "false"; });
+    ui.feedback.textContent = "";
+    radio("Mina", stories[run.night - 1].prep);
+    held.clear();
+    updateCamera(true);
+    checkpoint = snapshot();
+    saveProgress();
+  }
+
+  function makeSchedule(round, mutationId = null) {
+    const story = stories[round - 1];
+    const count = Math.round(waveCounts[round - 1] * (mutators[mutationId]?.count ?? 1));
+    const queue = [];
+    const pack = round === 1 ? 2 : round === 2 ? 4 : 5;
+    const groups = Math.ceil(count / pack);
+    const halftime = Math.ceil(groups / 2);
+    const interval = 65 / groups;
+    for (let i = 0; i < count; i++) {
+      const group = Math.floor(i / pack);
+      const kind = story.mix[i % story.mix.length];
+      const route = story.gates[(group + i % pack) % story.gates.length];
+      const gate = round > 1 && kind === "bat" ? 1 : round === 3 && kind === "wisp" ? 3 : route;
+      const release = round === 3 ? (group < halftime ? 2 + group * 26 / halftime :
+        50 + (group - halftime) * 23 / (groups - halftime)) : 2 + group * interval;
+      queue.push({ time: release + i % pack * .40, kind, gate });
+    }
+    if (round === 3) {
+      queue.push({ time: 25, kind: "bin", gate: 3 }, { time: 27, kind: "bin", gate: 3 },
+        { time: 31, kind: "foreman", gate: 3 });
+    }
+    return queue.sort((a, b) => a.time - b.time);
+  }
+
+  function startWheel() {
+    if (run.mutationNight !== run.night) {
+      const choices = mutators.map((_, i) => i).filter(i => i !== run.mutation);
+      run.mutation = choices[Math.floor(Math.random() * choices.length)];
+      run.mutationNight = run.night;
+      checkpoint.mutation = run.mutation;
+      checkpoint.mutationNight = run.night;
+    }
+    phase = "wheel";
+    timeLeft = WHEEL_TIME;
+    held.clear();
+    updateWheel();
+    saveProgress();
+  }
+
+  function updateWheel() {
+    const revealed = timeLeft <= WHEEL_REVEAL;
+    const mutation = mutators[run.mutation];
+    const panel = ui.mutation;
+    panel.hidden = !!screen;
+    ui["mutation-label"].textContent = `Round ${run.night} · Mutator`;
+    ui["mutation-name"].textContent = revealed ? mutation.name : "Rolling…";
+    ui["mutation-copy"].textContent = revealed ? mutation.description : "One mutation will affect this wave.";
+    if (revealed && panel.dataset.revealed !== "true") {
+      sound(535, .24, "triangle", .095, 850);
+    }
+    panel.dataset.revealed = String(revealed);
+  }
+
+  function startWave() {
+    phase = "wave";
+    ui.mutation.hidden = true;
+    timeLeft = stories[run.night - 1].seconds;
+    waveTime = 0;
+    schedule = makeSchedule(run.night, run.mutation);
+    nextSpawn = 0;
+    enemySerial = 0;
+    rook.cooldown = .16;
+    const mutation = mutators[run.mutation];
+    radio(`Mina · ${mutation.name}`, mutation.description);
+    sound(460, .32, "triangle", .15, 285);
+    held.delete("Space");
+    saveProgress();
+  }
+
+  function dawnPay(night) {
+    return 55 + night * 22;
+  }
+
+  function showDawn() {
+    const cleared = run.night - 1;
+    const story = stories[cleared - 1];
+    dialog("Round cleared · Hazard pay", `+${dawnPay(cleared)} coins`, story.dawn, `Prep Round ${run.night}`);
+  }
+
+  function sunrise() {
+    bullets = [];
+    enemies = [];
+    rings = [];
+    sound(260, .6, "triangle", .12, 680);
+    if (run.night === stories.length) {
+      run.coins += dawnPay(run.night);
+      openSector(0);
+      return;
+    }
+    run.coins += dawnPay(run.night);
+    rook.hp = Math.min(100, rook.hp + 12);
+    run.rookHealth = rook.hp;
+    phase = "dawn";
+    run.night++;
+    showDawn();
+    saveProgress();
+  }
+
+  function showLoss() {
+    if (run.adventure) {
+      const caveIn = run.adventure?.clock === 0;
+      dialog(`Chapter ${run.chapter}`, caveIn ? "The shaft collapsed" : "Rook down",
+        "Mina: Come in, Rook. We can restart from the last area entrance.", "Retry area");
+      return;
+    }
+    dialog(rook.hp <= 0 ? "Rook down" : "Dawn Engine offline", "Shift lost",
+      "Mina: Rook? The spare flashlight is in the drawer marked ‘Spare Flashlight.’ I know. I was surprised too.\n\nRetry from the start of this night, or press Esc for the title screen.",
+      "Retry night");
+  }
+
+  function lose() {
+    phase = "over";
+    sound(145, .55, "sawtooth", .07, 48);
+    radio("Mina", "Rook? Come in, Rook.");
+    showLoss();
+    saveProgress();
+  }
+
+  function nearShop() {
+    return distance(rook, SHOP) <= SHOP_REACH;
+  }
+
+  function useSupply(item) {
+    const health = item.key === "medkits" ? rook.hp : run.health;
+    const result = Math.min(100, health + (item.key === "medkits" ? 44 : 28));
+    if (health === result) return tell("Health is already full.");
+    if (!run[item.key]) return tell(phase === "adventure" ? "Out of medkits. Look for the supply cache." : `Out of ${item.name.toLowerCase()}s. Visit the supply booth during prep.`);
+    run[item.key]--;
+    if (item.key === "medkits") rook.hp = result;
+    else run.health = result;
+    const at = item.key === "medkits" ? rook : ENGINE;
+    spark(at.x, at.y, "#94e1b5", 15);
+    tell(`${item.name} used.`);
+    sound(300, .25, "triangle", .08, 595);
+    saveProgress();
+  }
+
+  function hurtRook(damage) {
+    if (rook.invincible > 0) return;
+    rook.hp = Math.max(0, rook.hp - damage);
+    rook.invincible = .92;
+    rook.stagger = .35;
+    spark(rook.x, rook.y, "#ff9b81", 7);
+    sound(210, .12, "triangle", .06, 78);
+  }
+
+  function placement() {
+    const tileX = Math.floor(rook.x / TILE) + Math.sign(rook.dx);
+    const tileY = Math.floor(rook.y / TILE) + Math.sign(rook.dy);
+    const spot = { x: center(tileX), y: center(tileY) };
+    spot.build = run.builds.find(d => d.x === spot.x && d.y === spot.y);
+    spot.clear = tileX >= 1 && tileX < WIDTH / TILE - 1 && tileY >= 1 && tileY < HEIGHT / TILE - 1 &&
+      distance(spot, SHOP) >= 32 && distance(spot, ENGINE) >= 30 && !gates.some(g => distance(g, spot) < 22) && !spot.build;
+    return spot;
+  }
+
+  function selectDefense(kind) {
+    if (!run.stock[kind]) return menuMessage("Buy this defense at the supply booth first.");
+    selected = kind;
+    closeScreen();
+    tell(defenses[kind].description + ".");
+    sound(330, .07);
+  }
+
+  function place() {
+    if (selected < 0 || !run.stock[selected]) return tell("Press B to choose a defense, or visit the booth for more.");
+    const spot = placement();
+    const gear = defenses[selected];
+    if (!spot.clear) return tell("Find an empty tile away from the engine, shop and gates.");
+    run.stock[selected]--;
+    run.builds.push({ x: spot.x, y: spot.y, kind: selected, level: 1, cooldown: 0, stalled: 0 });
+    spark(spot.x, spot.y, gear.color, 9);
+    tell(`${gear.name} placed.`);
+    sound(450, .1, "triangle", .11, 710);
+    if (!run.stock[selected]) selected = run.stock.findIndex(Boolean);
+    saveProgress();
+  }
+
+  function repair() {
+    if (run.health >= 100) return tell("The Dawn Engine is already at full health.");
+    if (run.coins < 24) return tell("Engine repair costs 24 coins.");
+    run.coins -= 24;
+    run.health = Math.min(100, run.health + 35);
+    spark(ENGINE.x, ENGINE.y, "#94e1b5", 14);
+    tell(`Engine repaired to ${run.health}%.`);
+    sound(290, .28, "triangle", .1, 610);
+  }
+
+  function upgrade() {
+    const { build } = placement();
+    if (!build || !defenses[build.kind].rate) return tell("Face a Rivet or Roof Turret to upgrade it.");
+    if (build.level === 3) return tell("That turret is already level 3.");
+    const cost = 28 + (build.level - 1) * 18;
+    if (run.coins < cost) return tell(`This upgrade costs ${cost} coins.`);
+    run.coins -= cost;
+    build.level++;
+    spark(build.x, build.y, "#f6ce83", 12);
+    tell(`Turret upgraded to level ${build.level}.`);
+    sound(520, .2, "triangle", .12, 880);
+  }
+
+  function moveRook(dt) {
+    const right = held.has("KeyD") || held.has("ArrowRight");
+    const left = held.has("KeyA") || held.has("ArrowLeft");
+    const down = held.has("KeyS") || held.has("ArrowDown");
+    const up = held.has("KeyW") || held.has("ArrowUp");
+    const x = Number(right) - Number(left);
+    const y = Number(down) - Number(up);
+    rook.moving = !!(x || y);
+    rook.stagger = Math.max(0, rook.stagger - dt);
+    if (!rook.moving) return;
+    const length = Math.hypot(x, y);
+    rook.dx = x / length;
+    rook.dy = y / length;
+    const carrying = phase === "adventure" && !run.adventure.finalLab && !run.adventure.finished &&
+      run.adventure.order > 0 && currentAssignment()[0] === "relay";
+    const speed = rook.stagger ? 53 : carrying ? 81 : 96;
+    const nextX = clamp(rook.x + rook.dx * speed * dt, 21, WIDTH - 21);
+    const nextY = clamp(rook.y + rook.dy * speed * dt, 21, HEIGHT - 21);
+    const clear = point => phase === "adventure" || (distance(point, ENGINE) > 20 && distance(point, SHOP) > 25);
+    if (clear({ x: nextX, y: rook.y })) rook.x = nextX;
+    if (clear({ x: rook.x, y: nextY })) rook.y = nextY;
+  }
+
+  function spawn(kind, entry) {
+    const at = gates[entry];
+    const offset = (Math.random() - .5) * 16;
+    const vertical = entry === 1 || entry === 3;
+    const profile = creatures[kind];
+    const mutation = mutators[run.mutationNight === run.night ? run.mutation : null];
+    const strength = mutation?.strength ?? 1;
+    const growth = kind === "foreman" ? 1 : [1, 1.10, 1.27][run.night - 1];
+    const hp = Math.round(profile.hp * difficulties[run.difficulty].multiplier * growth * (mutation?.health ?? 1));
+    enemies.push({ ...profile, id: ++enemySerial, kind, x: at.x + (vertical ? offset : 0), y: at.y + (vertical ? 0 : offset),
+      speed: profile.speed * (mutation?.speed ?? 1), bite: Math.round(profile.bite * strength), strength,
+      hp, maxHp: hp, attack: .4, slam: 3.2, windup: 0, open: 0, disrupted: 0, flash: 0, bob: Math.random() * 6 });
+    if (kind === "foreman") {
+      radio("The Night Foreman", "EMERGENCY SHIFT. ALL HANDS TO THE LIFT. Keep clear of the ring and fire when his clock opens.");
+      sound(95, .6, "sawtooth", .055, 55);
+    }
+  }
+
+  function spark(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * 2 * Math.PI;
+      const speed = 12 + Math.random() * 46;
+      const life = .2 + Math.random() * .38;
+      particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life, color });
+    }
+  }
+
+  function fire(x, y, angle, damage, color, range, source, penetration = 1) {
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+    bullets.push({ x: x + dx * 8, y: y + dy * 8, dx, dy, damage, color, range, source,
+      penetration, pierced: [] });
+    spark(x + dx * 10, y + dy * 10, color, 2);
+  }
+
+  function fireWeapon() {
+    const weapon = weapons[run.weapon];
+    const angle = Math.atan2(rook.dy, rook.dx);
+    rook.cooldown = weapon.delay;
+    for (const [offset, damage] of weapon.shots) {
+      const color = ["#ffe3a2", "#ffbe7c", "#a0e7ff"][run.weapon];
+      fire(rook.x, rook.y, angle + offset, damage, color, weapon.range,
+        run.weapon === 2 ? "arc" : "rook", weapon.penetration);
+    }
+    sound(run.weapon ? 187 : 295, .065, "square", .024, 120);
+  }
+
+  function hasFloodlight(wisp) {
+    return run.builds.some(d => d.kind === 3 && d.stalled <= 0 && distance(d, wisp) <= defenses[3].range);
+  }
+
+  function wispAura(wisp) {
+    return !wisp.disrupted && !hasFloodlight(wisp);
+  }
+
+  function turretResistance() {
+    return run.builds.filter(d => d.level >= 2 && turretKinds.includes(d.kind)).length >= 2;
+  }
+
+  function updateBuilds(dt) {
+    const activeWisps = enemies.filter(e => e.kind === "wisp" && wispAura(e));
+    for (const build of run.builds) {
+      build.stalled = Math.max(0, build.stalled - dt);
+      const gear = defenses[build.kind];
+      build.dim = Boolean(gear.rate && activeWisps.some(wisp => distance(build, wisp) < 38));
+      if (!gear.rate || build.stalled || build.dim) continue;
+      build.cooldown -= dt;
+      let target = null;
+      let bestScore = Infinity;
+      const reach = gear.range + (build.level - 1) * 12;
+      for (const enemy of enemies) {
+        const gap = distance(build, enemy);
+        const score = gap - (build.kind === 2 && enemy.flies ? 140 : 0);
+        if (gap <= reach && score < bestScore) {
+          target = enemy;
+          bestScore = score;
+        }
+      }
+      if (!target) continue;
+      build.angle = Math.atan2(target.y - build.y, target.x - build.x);
+      if (build.cooldown <= 0) {
+        build.cooldown = gear.rate / (1 + (build.level - 1) * .25);
+        fire(build.x, build.y, build.angle, gear.damage + (build.level - 1) * 5, gear.color, reach + 14, "turret");
+        sound(184, .04, "triangle", .012);
+      }
+    }
+  }
+
+  function updateBoss(enemy, dt) {
+    enemy.open = Math.max(0, enemy.open - dt);
+    if (!enemy.overtime && enemy.hp <= enemy.maxHp / 2) {
+      enemy.overtime = true;
+      enemy.speed *= 1.28;
+      enemy.slam = Math.min(enemy.slam, 2);
+      spawn("bin", 3);
+      spawn("drip", 3);
+      spawn("bat", 1);
+      spawn("bat", 1);
+      radio("The Night Foreman", "OVERTIME AUTHORIZED. Send backup!");
+      sound(170, .32, "sawtooth", .06, 80);
+    }
+    if (enemy.windup > 0) {
+      enemy.windup = Math.max(0, enemy.windup - dt);
+      if (enemy.windup === 0) {
+        enemy.open = 3.2;
+        enemy.slam = enemy.overtime ? 4.1 : 5.6;
+        const radius = enemy.overtime ? 100 : 80;
+        rings.push({ x: enemy.x, y: enemy.y, time: .48, max: radius });
+        for (const d of run.builds) {
+          if (distance(d, enemy) < radius) d.stalled = 2.3;
+        }
+        if (distance(rook, enemy) < radius) hurtRook(Math.round((enemy.overtime ? 39 : 33) * (enemy.strength ?? 1)));
+        spark(enemy.x, enemy.y, "#f1b272", 24);
+        sound(90, .36, "sawtooth", .09, 38);
+        if (!bossCue) {
+          bossCue = true;
+          tell("Clock exposed! Aim for the amber pulse.");
+        }
+      }
+      return true;
+    }
+    enemy.slam -= dt;
+    if (enemy.slam <= 0) {
+      enemy.windup = .9;
+      sound(130, .28, "triangle", .05, 320);
+      return true;
+    }
+    return false;
+  }
+
+  function updateEnemies(dt) {
+    for (const enemy of enemies) {
+      enemy.flash = Math.max(0, enemy.flash - dt);
+      enemy.disrupted = Math.max(0, (enemy.disrupted ?? 0) - dt);
+      if (enemy.kind === "foreman" && updateBoss(enemy, dt)) continue;
+      if (distance(enemy, rook) < enemy.radius + 6) {
+        const touch = enemy.kind === "foreman" ? 29 : creatures[enemy.kind].bite + 4;
+        hurtRook(Math.round(touch * (enemy.strength ?? 1)));
+      }
+      const gap = distance(enemy, ENGINE);
+      if (gap <= 14 + enemy.radius) {
+        enemy.attack -= dt;
+        if (enemy.attack <= 0) {
+          enemy.attack = enemy.period;
+          run.health = Math.max(0, run.health - enemy.bite);
+          engineFlash = .2;
+          spark(ENGINE.x, ENGINE.y, "#ff8b72", 8);
+          sound(116, .12, "triangle", .063, 62);
+        }
+        continue;
+      }
+      const slowed = !enemy.flies && run.builds.some(d =>
+        d.kind === 0 && d.stalled <= 0 && distance(d, enemy) <= defenses[0].range);
+      const step = Math.min(gap, enemy.speed * dt * (slowed ? .5 : 1));
+      const angle = Math.atan2(ENGINE.y - enemy.y, ENGINE.x - enemy.x);
+      const drift = Math.sin(waveTime * 4 + enemy.bob) * (enemy.flies ? .16 : .08);
+      enemy.x += Math.cos(angle + drift) * step;
+      enemy.y += Math.sin(angle + drift) * step;
+    }
+  }
+
+  function hit(enemy, bullet, resistant) {
+    let damage = bullet.damage;
+    if (resistant && bullet.source === "turret") damage *= .8;
+    if (enemy.kind === "foreman") {
+      const turret = bullet.source === "turret";
+      if (turret) damage *= .82;
+      damage *= enemy.open ? (turret ? 2.4 : 3.5) : .15;
+      if (enemy.open && (bullet.source === "rook" || bullet.source === "arc")) {
+        enemy.attack = Math.max(enemy.attack, .5);
+      }
+    }
+    if (enemy.kind === "wisp" && bullet.source === "arc") {
+      enemy.disrupted = 3.2;
+      damage *= 1.35;
+    }
+    if (enemy.kind === "bin") {
+      const inward = Math.atan2(ENGINE.y - enemy.y, ENGINE.x - enemy.x);
+      if (bullet.dx * Math.cos(inward) + bullet.dy * Math.sin(inward) > .48) damage *= .54;
+    }
+    enemy.hp -= damage;
+    enemy.flash = .12;
+    spark(enemy.x, enemy.y, enemy.color, enemy.hp > 0 ? 3 : 13);
+    if (enemy.hp <= 0) {
+      run.coins += enemy.coin;
+      if (enemy.kind === "foreman") {
+        radio("Foreman down", "The old lift still needs the morning charge. Keep the engine alive until sunrise.");
+        sound(325, .4, "triangle", .13, 520);
+      }
+    }
+  }
+
+  function firstHit(bullet, length) {
+    let target = null;
+    let first = Infinity;
+    const machine = phase === "adventure" && run.adventure.finalLab && run.adventure.machine;
+    const targets = machine && machine.hp > 0 ? [...enemies, machine] : enemies;
+    for (const enemy of targets) {
+      if (enemy.hp <= 0 || bullet.pierced.includes(enemy.id)) continue;
+      const x = enemy.x - bullet.x;
+      const y = enemy.y - bullet.y;
+      const along = x * bullet.dx + y * bullet.dy;
+      const across = x * bullet.dy - y * bullet.dx;
+      const edge = enemy.radius ** 2 - across ** 2;
+      if (edge < 0) continue;
+      const radius = Math.sqrt(edge);
+      const contact = Math.max(0, along - radius);
+      if (along + radius >= 0 && contact <= length && contact < first) {
+        target = enemy;
+        first = contact;
+      }
+    }
+    return target;
+  }
+
+  function updateBullets(dt) {
+    const step = 285 * dt;
+    const resistant = turretResistance();
+    for (const bullet of bullets) {
+      const length = Math.min(bullet.range, step);
+      bullet.pierced ??= [];
+      const penetration = bullet.penetration ?? 1;
+      // Check the whole segment. Arc rounds can hit several distinct monsters in a line.
+      while (bullet.pierced.length < penetration) {
+        const target = firstHit(bullet, length);
+        if (!target) break;
+        if (target.kind === "machine") {
+          hitMachine(target, bullet);
+          bullet.range = 0;
+          break;
+        }
+        hit(target, bullet, resistant);
+        bullet.pierced.push(target.id);
+      }
+      bullet.x += bullet.dx * length;
+      bullet.y += bullet.dy * length;
+      bullet.range = bullet.pierced.length >= penetration ? 0 : Math.max(0, bullet.range - length);
+    }
+    bullets = bullets.filter(b => b.range > 0);
+    enemies = enemies.filter(e => e.hp > 0);
+  }
+
+  function startChapter(chapter) {
+    closeScreen();
+    run.chapter = chapter;
+    run.adventure = null;
+    run.sector = 0;
+    phase = "chapter";
+    scenePage = 0;
+    timeLeft = 0;
+    enemies = [];
+    bullets = [];
+    particles = [];
+    ui.cutscene.hidden = true;
+    ui.veil.hidden = true;
+    Object.assign(rook, playerStart(), sectorLayout().start);
+    updateCamera(true);
+    showCutscene();
+    saveProgress();
+  }
+
+  const routePoints = [
+    [151, 109], [553, 107], [136, 334], [582, 356], [259, 160],
+    [472, 285], [248, 389], [452, 75], [614, 220]
+  ];
+
+  function sectorDefinition() {
+    return sectors[run.chapter][run.sector];
+  }
+
+  function sectorLayout() {
+    const reversed = run.sector % 2 === 1;
+    return {
+      start: { x: reversed ? 658 : 63, y: 400 },
+      cache: { x: reversed ? 624 : 96, y: 376 },
+      exit: { x: reversed ? 69 : 650, y: 395, name: run.chapter === 2 && run.sector === 4 ? "Sealed lift" : "Service passage" },
+      nests: [[128, 176], [291, 86], [490, 170], [560, 279], [217, 356], [630, 320]]
+    };
+  }
+
+  function currentAssignment() {
+    return sectorDefinition().orders[run.adventure.assignment];
+  }
+
+  function assignmentPoint() {
+    const state = run.adventure;
+    if (state.finished) return { ...sectorLayout().exit, objective: run.chapter === 2 && run.sector === 4 ?
+      "Board the lab lift with the evidence." : "Take the service passage to the next area." };
+    const [mode, name, steps] = currentAssignment();
+    const step = Math.min(state.order, steps.length - 1);
+    const atPerimeter = mode === "hold" && (step === 1 || (step === 2 && !orderAvailable()));
+    const position = atPerimeter ? 0 : step;
+    const [x, y] = routePoints[(run.sector * 2 + state.assignment * 4 + position * 3) % routePoints.length];
+    return { x, y, name, objective: steps[step] };
+  }
+
+  function openSector(index) {
+    closeScreen();
+    run.sector = index;
+    run.adventure = null;
+    phase = "sector";
+    scenePage = 0;
+    timeLeft = 0;
+    enemies = [];
+    bullets = [];
+    particles = [];
+    rings = [];
+    ui.veil.hidden = true;
+    Object.assign(rook, playerStart(), sectorLayout().start);
+    updateCamera(true);
+    showCutscene();
+    saveProgress();
+  }
+
+  function beginAdventure(state = run) {
+    run = structuredClone(state);
+    const layout = sectorLayout();
+    run.medkits = Math.max(run.medkits, 2);
+    run.adventure = { assignment: 0, order: 0, elapsed: 0, nextRaid: 9, lift: null, cacheUsed: false,
+      finished: false, finalLab: false, clock: null };
+    phase = "adventure";
+    enemies = [];
+    bullets = [];
+    particles = [];
+    rings = [];
+    enemySerial = 0;
+    autosave = 0;
+    ui.cutscene.hidden = true;
+    ui.veil.hidden = true;
+    ui.feedback.textContent = "";
+    Object.assign(rook, playerStart(), layout.start);
+    held.clear();
+    updateCamera(true);
+    checkpoint = snapshot();
+    radio("Mina", "Follow the gold marker. Press E at the marked equipment or person.");
+    saveProgress();
+  }
+
+  function endSector() {
+    if (run.sector < sectors[run.chapter].length - 1) return openSector(run.sector + 1);
+    if (run.chapter === 2) return startChapter(3);
+    if (run.chapter === 3) return beginReleaseChamber();
+    phase = "epilogue";
+    scenePage = 0;
+    profile.bank += run.coins;
+    run.chapterOnePayout = run.coins;
+    run.coins = 0;
+    enemies = [];
+    bullets = [];
+    showCutscene();
+    saveProgress();
+  }
+
+  function beginReleaseChamber() {
+    const hp = Math.round(255 * difficulties[run.difficulty].multiplier);
+    Object.assign(run.adventure, { finalLab: true, stage: 0, clock: null, alarm: 0, breach: 0, cacheUsed: false,
+      machine: { ...missions[3].machine, id: -1, kind: "machine", radius: 22, hp, maxHp: hp } });
+    enemies = [];
+    bullets = [];
+    Object.assign(rook, playerStart(), missions[3].start, { hp: Math.max(rook.hp, 65) });
+    run.medkits = Math.max(2, run.medkits);
+    updateCamera(true);
+    checkpoint = snapshot();
+    radio("Mina", "The final chamber is open. Cut the west and east feeds to drop the shield.");
+    wakeNest(0, 2);
+    saveProgress();
+  }
+
+  function wakeNest(index, count) {
+    const state = run.adventure;
+    const layout = state.finalLab ? missions[3] : sectorLayout();
+    const kinds = run.chapter === 1 ? ["drip", "bat", "bin"] : run.chapter === 2 ? ["borer", "drip", "borer"] : ["splice", "borer", "splice"];
+    for (let i = 0; i < count; i++) {
+      const [x, y] = layout.nests[(index + i) % layout.nests.length];
+      const kind = kinds[(index + i + state.assignment) % kinds.length] ?? kinds[0];
+      const creature = creatures[kind];
+      const hp = Math.round(creature.hp * difficulties[run.difficulty].multiplier);
+      enemies.push({ ...creature, id: ++enemySerial, kind, x, y, hp, maxHp: hp, flash: 0,
+        alert: true, bob: Math.random() * 6 });
+      spark(x, y, creature.color, 8);
+    }
+  }
+
+  function orderAvailable() {
+    const state = run.adventure;
+    const duration = assignmentSeconds[state.assignment];
+    const thresholds = [0, duration * .36, duration];
+    return state.elapsed >= thresholds[state.order];
+  }
+
+  function finishOrder() {
+    const state = run.adventure;
+    const [mode, name, steps] = currentAssignment();
+    if (mode === "relay" && state.order === 0) {
+      tell("Carrying equipment. Movement is slower until the relay is complete.");
+    }
+    if (mode === "escort") {
+      if (state.order === 0) state.lift = { x: rook.x, y: rook.y - 12 };
+      else if (distance(rook, state.lift) > 40) return tell("Wait for your partner or cargo to catch up.");
+    }
+    radio("Rook", steps[state.order] + " · done.");
+    state.order++;
+    if (state.order === steps.length) {
+      run.coins += 8;
+      rook.hp = Math.min(100, rook.hp + 15);
+      run.medkits = Math.max(1, run.medkits);
+      if (state.assignment === assignmentSeconds.length - 1) {
+        state.finished = true;
+        radio("Mina", run.chapter === 2 && run.sector === 4 ?
+          "You have the evidence. The lift is unlocked. Get aboard." : "Route clear. Follow the marker to the next passage.");
+      } else {
+        state.assignment++;
+        radio("Mina", name + " complete. Next: " + currentAssignment()[1].toLowerCase() + ".");
+      }
+      state.elapsed = 0;
+      state.order = 0;
+      state.lift = null;
+      state.nextRaid = 8;
+    }
+    sound(490, .18, "triangle", .085, 760);
+    saveProgress();
+  }
+
+  function interactAdventure() {
+    const state = run.adventure;
+    const layout = state.finalLab ? missions[3] : sectorLayout();
+    if (!state.cacheUsed && distance(rook, layout.cache) <= 25) {
+      state.cacheUsed = true;
+      run.medkits += 2;
+      tell("Found two medkits.");
+      saveProgress();
+      return;
+    }
+    if (state.finalLab) return interactChamber();
+    const target = assignmentPoint();
+    if (distance(rook, target) > 36) return tell(target.objective + " Follow the gold marker.");
+    if (state.finished) return endSector();
+    if (!orderAvailable()) {
+      const hold = currentAssignment()[0] === "hold" && state.order === 2;
+      return tell(hold ? "Keep the equipment running inside the marked perimeter." : "Follow the signal while the next check runs.");
+    }
+    finishOrder();
+  }
+
+  function interactChamber() {
+    const state = run.adventure;
+    const target = missions[3].targets[state.stage];
+    if (distance(rook, target) > 36) return tell(target.objective + " Follow the gold marker.");
+    if (state.stage === 2) return tell("The shield is down. Aim and fire.");
+    state.stage++;
+    if (state.stage === 1) {
+      radio("Dr. Vale", "West feed offline? Please stop touching my research.");
+      wakeNest(2, 3);
+    } else if (state.stage === 2) {
+      radio("Mina", "Both feeds are out. The shield’s down. Fire at the release machine.");
+      wakeNest(3, 3);
+    } else if (state.stage === 4) {
+      radio("Dr. Vale", "I surrender. The exit is this way. I strongly recommend taking it.");
+    } else if (state.stage === 5) {
+      radio("Officer Park", "Vale is in custody. Rook, get to the emergency lift before the shaft goes.");
+    } else if (state.stage === 6) {
+      return completeCampaign();
+    }
+    saveProgress();
+  }
+
+  function tickAssignment(dt) {
+    const state = run.adventure;
+    if (state.finished) return;
+    const duration = assignmentSeconds[state.assignment];
+    if (state.order > 0) {
+      const [mode] = currentAssignment();
+      const hold = mode === "hold" && state.order === 2;
+      const [x, y] = routePoints[(run.sector * 2 + state.assignment * 4) % routePoints.length];
+      const within = Math.hypot(x - rook.x, y - rook.y) < 116;
+      if (!hold || within) state.elapsed = Math.min(duration, state.elapsed + dt);
+    }
+    if (state.lift) {
+      const gap = distance(rook, state.lift);
+      if (gap > 19) {
+        const step = Math.min(gap - 19, 86 * dt);
+        state.lift.x += (rook.x - state.lift.x) * step / gap;
+        state.lift.y += (rook.y - state.lift.y) * step / gap;
+      }
+    }
+    if (state.order > 0) {
+      state.nextRaid -= dt;
+      if (state.nextRaid <= 0 && enemies.length < 5) {
+        wakeNest(state.assignment + Math.floor(state.elapsed / 14), state.assignment === 2 ? 2 : 1);
+        state.nextRaid = 11 + (run.chapter === 1 ? 4 : 1);
+      }
+    }
+  }
+
+  function hitMachine(machine, bullet) {
+    const state = run.adventure;
+    if (state.stage !== 2) {
+      spark(machine.x, machine.y, "#75d4e2", 3);
+      return;
+    }
+    machine.hp = Math.max(0, machine.hp - bullet.damage);
+    spark(machine.x, machine.y, "#ffc175", machine.hp ? 5 : 28);
+    if (machine.hp > 0) return;
+    state.stage = 3;
+    state.clock = 42;
+    state.alarm = 2.5;
+    radio("Mina", "Release machine down. Grab Vale and get to Officer Park. The chamber is starting to collapse.");
+    sound(135, .65, "sawtooth", .08, 40);
+    saveProgress();
+  }
+
+  function stepAdventure(dt) {
+    const state = run.adventure;
+    rook.invincible = Math.max(0, rook.invincible - dt);
+    moveRook(dt);
+    if (run.chapter === 2 && run.sector === 2 && rook.y >= 130 && rook.y < 331 && (rook.y < 205 || rook.y >= 230)) {
+      const crack = fissureLeft(Math.floor(rook.y / 4) * 4 + 2);
+      if (rook.x > crack + 8 && rook.x < crack + 57) hurtRook(14);
+    }
+    rook.cooldown = Math.max(0, rook.cooldown - dt);
+    if (held.has("Space") && !rook.cooldown) fireWeapon();
+    updateBullets(dt);
+    for (const enemy of enemies) {
+      enemy.flash = Math.max(0, enemy.flash - dt);
+      const gap = distance(rook, enemy);
+      if (gap <= enemy.radius + 6) hurtRook(enemy.bite);
+      else if (gap < 190 || enemy.alert) {
+        enemy.alert = true;
+        enemy.x += (rook.x - enemy.x) / gap * enemy.speed * dt;
+        enemy.y += (rook.y - enemy.y) / gap * enemy.speed * dt;
+      }
+    }
+    if (!state.finalLab) tickAssignment(dt);
+    if (state.clock !== null) {
+      state.clock = Math.max(0, state.clock - dt);
+      state.alarm -= dt;
+      if (state.alarm <= 0 && enemies.length < 9) {
+        wakeNest(state.breach++, 2);
+        state.alarm = 5;
+      }
+    }
+    if (rook.hp <= 0 || state.clock === 0) return lose();
+    autosave += dt;
+    if (autosave >= 4) {
+      autosave = 0;
+      saveProgress();
+    }
+  }
+
+  function completeCampaign() {
+    phase = "finale";
+    scenePage = 0;
+    profile.bank += run.coins;
+    run.coins = 0;
+    enemies = [];
+    bullets = [];
+    held.clear();
+    showCutscene();
+    saveProgress();
+  }
+
+  function ageEffects(dt) {
+    for (const p of particles) {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+    }
+    particles = particles.filter(p => p.life > 0);
+    for (const r of rings) r.time -= dt;
+    rings = rings.filter(r => r.time > 0);
+  }
+
+  function step(dt) {
+    if (noticeTime > 0) {
+      noticeTime -= dt;
+      if (noticeTime <= 0) ui.feedback.textContent = "";
+    }
+    if (screen) return;
+    if (phase === "tutorial") return moveRook(dt);
+    if (phase === "adventure") {
+      stepAdventure(dt);
+      ageEffects(dt);
+      return;
+    }
+    if (phase === "wheel") {
+      timeLeft = Math.max(0, timeLeft - dt);
+      if (!timeLeft) startWave();
+      else if (timeLeft <= WHEEL_REVEAL && ui.mutation.dataset.revealed !== "true") updateWheel();
+      return;
+    }
+    if (phase !== "prep" && phase !== "wave") return;
+    rook.invincible = Math.max(0, rook.invincible - dt);
+    timeLeft = Math.max(0, timeLeft - dt);
+    moveRook(dt);
+    if (phase === "prep" && timeLeft === 0) return startWheel();
+    if (phase === "wave") {
+      waveTime += dt;
+      while (nextSpawn < schedule.length && schedule[nextSpawn].time <= waveTime) {
+        const { kind, gate } = schedule[nextSpawn++];
+        spawn(kind, gate);
+      }
+      rook.cooldown = Math.max(0, rook.cooldown - dt);
+      if (held.has("Space") && rook.cooldown === 0) fireWeapon();
+      updateBuilds(dt);
+      updateBullets(dt);
+      updateEnemies(dt);
+      engineFlash = Math.max(0, engineFlash - dt);
+      if (run.health <= 0 || rook.hp <= 0) lose();
+      else if (timeLeft === 0) sunrise();
+    }
+    ageEffects(dt);
+    if (phase === "prep" || phase === "wave") {
+      autosave += dt;
+      if (autosave >= 5) {
+        autosave = 0;
+        saveProgress();
+      }
+    }
+  }
+
+  // The entire sprite sheet is drawn from colored pixels, with no asset requests.
+  const spriteColors = {
+    k: "#131823", g: "#385963", t: "#50988d", T: "#83c8ab",
+    y: "#d79845", Y: "#ffe2a0", s: "#d7b58b", S: "#f5d6a9",
+    r: "#7b443d", R: "#c66a4f", m: "#44435d", M: "#78537c",
+    p: "#b57a9a", c: "#738263", C: "#aeb284", i: "#83959b",
+    I: "#c6d0ca", d: "#276961", D: "#54ad92", a: "#8ce2b1",
+    h: "#353545", H: "#606677", z: "#a23e49", Z: "#e47e72"
+  };
+  const art = {
+    rook: [
+      "......kkkkkk.......", ".....kmmmmmmk......", "....kmmHHmmmkk.....",
+      "....kmhHHhhmmk.....", "....ksssssssmk.....", "....sSkSSkSssk.....",
+      "....sSSSSSSSsk.....", ".....srmSmrsk......", ".....smmmmmkk......",
+      "......kmmmk........", ".....ggsssggg......", "....gTgIzIgTgg.....",
+      "...gTTttzttTYTg....", "..gTttttztttYTTg...", "..gtgtttztttgTtg...",
+      "..gtgtttItttgttg...", "..gSsTtttttTSs.g...", "...rSgtttttgSr.....",
+      ".....gtttttg.......", ".....gttgttg.......", ".....gtg.gtg.......",
+      "....gTtg.gTtg......", "....kkkk.kkkk......"
+    ],
+    borer: [
+      ".....RrrR.......","...RRyRryRR.....","..RyYRYRYYRR....","..yRrrRrrRRrr...",
+      ".RRRYYRRRrttRr..",".RrrRRYRRYrttRr.","rRrYRRRrrtrRRRr.","rRYYYYRrttrrrr..",
+      ".rrkkrrttrrrrr..","...r..rr...r...."
+    ],
+    splice: [
+      "......gggg......","....gttTTtg.....","...gttYYTttg....","..gttYYTTYYtg...",
+      ".gttttgTTgtttg..","ggTgttttttgTTgg.","..gTTgTgTgTTg...",
+      "...gTTtttgTg....","....gTttTtg.....",".....gTggTg.....",".....kk..kk....."
+    ],
+    vale: [
+      ".....iii.....","....iIIii....","...iiiIIIi...","...isSSssi...",
+      "....SkSkS....","....sSSSs....",".....rrr.....","...IiiIiiI...",
+      "..IiiImIiiI..","..IsiImIisI..","...iiiIiii...","....ggggg....","...ggg.ggg...","...kkk.kkk..."
+    ],
+    officer: [
+      "....ggggg....","...ggTtggg...","..ggggggggg..","...gSSSSSg...",
+      "....SkSkS....","....sSSSs....",".....sss.....","...ggggggg...",
+      "..ggtgYtggg..","..gStggtSgg..","...ggggggg...","....gmgmg....","...ggg.ggg...","...kkk.kkk..."
+    ],
+    drip: [
+      ".........aa....", "........aDDa...", "........DDD....", ".......D.......",
+      "......D........", "....aDDDDD.....", "...aDDDDDDD....", "..aDDDDDDDDd...",
+      "..DDYDDYDDDd...", "..DDYDDYDDDd...", ".DDDDDDDDDdd...", "dDDddddDddddDd.",
+      ".ddd..dddd..dd."
+    ],
+    bat: [
+      "..M..........M..", "..MM........MM..", "..MpM......MpM..", ".RMMmMMMMMMmMMR.",
+      "RRrRRMmmmmMRRrRR", "RrRRMMymymMMRRrR", "rrR..MymymM..Rrr", "r....mYmmYm....r",
+      "......mmmm......", "......s..s......"
+    ],
+    bin: [
+      ".....CCCCC.....", "....Ci...CC....", "...iCCCCCCi....", "..iCciCCicCi...",
+      "..CCciCCicCi...", "..CcricCirCi...", "..ccricCicCi...", ".cCCCCCciCCCc..",
+      ".cccCCCCCCccc..", "...kYkkYkk.....", "..rrkkkkkrr....", ".RRr.ccc.rRR...",
+      "RRr.c...c.rRR..", "Rr..r...r..rR.."
+    ],
+    wisp: [
+      ".......y.......", ".......YY......", "......YyY......", "......YYY......",
+      "......SSS......", "....mSSSSSm....", "..MM.mmmMm.MM..", ".MpM.mYYMm.MpM.",
+      "MpMpMmmMmMMpMpM", "Mp.MMmMmMM.MM.M", ".M...mMmM...M..", "......mMM......",
+      ".......mMm.....", "........mm.....", ".......m......."
+    ],
+    foreman: [
+      "......................HH....", ".........yyyyy.......HHH....",
+      ".......yyyyyyyyy......hh....", "......yyyyYYYyyyy.....hh....",
+      ".....yyyYYYYYYYyyy....hi....", "......kkkkkkkkkk......hh....",
+      ".....hkkYkkkkYkkh.....hh....", "...rrHHkYkkkkYkHHrr...hh....",
+      "..rHHHkkkkkkkkkkkkHHrrhh....", ".HHHRRHHzzzzzzHHHCCRHHHhr...",
+      "HHHHRHHzzZZZZzzHHHCCCHHHHr..", "HHHRHHHzzZSSZzzHHHCCCHHHHR..",
+      "HhHH..HzzSSSSzzHHH..HHHHhH..", "HhhH..HzzSkkSzzHHH..HHHhhh..",
+      "hHhH..HzzZZZZzzHHH..HhHHhr..", "hHhH..HHzzkkzzHHHH..HhHHh...",
+      "HHHH..HHzzYYzzHHH...HHHHr...", ".hhh...HHHHHHHHH.....hhh....",
+      "..k....hhHHhhHh.......k.....", "......hHHH..HHHh............",
+      "......hHRH..HRHh............", "......hhHH..HHhh............",
+      ".....rhhhh..hhhhR...........", "....rrHHhh..hhHHrr.........."
+    ]
+  };
+
+  function rect(color, x, y, w, h) {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  }
+
+  // Draw the pixel grids once, then reuse the small canvas images during play.
+  const spriteEntries = [...Object.entries(art).map(([name, rows]) => [name, rows, {}]),
+    ...outfits.slice(1).map((outfit, i) => [`rook-${i + 1}`, art.rook, outfit.colors])];
+  const spriteSheets = Object.fromEntries(spriteEntries.map(([name, rows, colors]) => {
+    const sheet = document.createElement("canvas");
+    sheet.width = Math.max(...rows.map(row => row.length));
+    sheet.height = rows.length;
+    const pixels = sheet.getContext("2d");
+    rows.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) {
+        const color = colors[row[x]] ?? spriteColors[row[x]];
+        if (!color) continue;
+        pixels.fillStyle = color;
+        pixels.fillRect(x, y, 1, 1);
+      }
+    });
+    return [name, sheet];
+  }));
+
+  function outfitSheet(index) {
+    return spriteSheets[`rook-${index}`] ?? spriteSheets.rook;
+  }
+
+  function sprite(name, x, y, scale = 1, flip = false) {
+    const sheet = name === "rook" ? outfitSheet(profile.outfit) : spriteSheets[name];
+    const width = sheet.width * scale;
+    const height = sheet.height * scale;
+    const left = Math.round(x - width / 2);
+    const top = Math.round(y - height / 2);
+    if (flip) {
+      ctx.save();
+      ctx.translate(left + width, top);
+      ctx.scale(-1, 1);
+      ctx.drawImage(sheet, 0, 0, width, height);
+      ctx.restore();
+    } else {
+      ctx.drawImage(sheet, left, top, width, height);
+    }
+  }
+
+  function paintPortrait(name) {
+    const fill = (color, x, y, w, h) => {
+      portrait.fillStyle = color;
+      portrait.fillRect(x, y, w, h);
+    };
+    portrait.clearRect(0, 0, 160, 152);
+    const morning = phase === "epilogue";
+    fill(morning ? "#50393a" : "#192d37", 6, 6, 148, 140);
+    fill(morning ? "#bb8158" : "#3f6667", 8, 8, 144, 5);
+    fill(morning ? "#755348" : "#223d47", 9, 25, 142, 115);
+    for (let y = 33; y < 135; y += 14) {
+      fill(morning ? "#8c6351" : "#2e4b55", 10, y, 140, 2);
+    }
+    fill("#18232a", 15, 130, 130, 11);
+    if (name === "mina") {
+      // Mina's cap, headset and jacket in large, hard-edged color blocks.
+      fill("#151c27", 40, 95, 80, 29);
+      fill("#333046", 28, 111, 104, 25);
+      fill("#68516b", 34, 107, 92, 29);
+      fill("#917089", 42, 110, 16, 23);
+      fill("#917089", 103, 110, 15, 23);
+      fill("#2d2635", 49, 49, 63, 49);
+      fill("#bb775d", 56, 51, 49, 48);
+      fill("#e5a780", 60, 48, 41, 44);
+      fill("#f1c196", 73, 71, 11, 13);
+      fill("#523140", 61, 59, 12, 5);
+      fill("#523140", 89, 59, 12, 5);
+      fill("#1c2630", 66, 65, 5, 8);
+      fill("#1c2630", 93, 65, 5, 8);
+      fill("#804957", 78, 85, 11, 3);
+      fill("#353048", 45, 34, 70, 22);
+      fill("#5b4665", 52, 26, 55, 20);
+      fill("#8d6981", 58, 23, 41, 10);
+      fill("#e5a36c", 67, 30, 15, 5);
+      fill("#20313b", 45, 60, 12, 24);
+      fill("#5c8390", 48, 61, 5, 17);
+      fill("#233b46", 103, 59, 13, 24);
+      fill("#415c68", 106, 61, 7, 17);
+      fill("#263841", 105, 83, 6, 11);
+      fill("#263841", 93, 91, 16, 4);
+      fill("#718e86", 90, 90, 7, 4);
+      fill("#deaa7c", 73, 99, 16, 8);
+      fill("#e4bd76", 105, 116, 11, 7);
+    } else if (name === "miner") {
+      fill("#2d2934", 28, 110, 104, 25);
+      fill("#7e5145", 36, 104, 87, 31);
+      fill("#a3795b", 47, 106, 10, 29);
+      fill("#a3795b", 102, 106, 10, 29);
+      fill("#503b39", 51, 50, 59, 54);
+      fill("#bf8868", 56, 51, 50, 45);
+      fill("#e2a681", 63, 52, 39, 39);
+      fill("#65483e", 64, 65, 9, 5);
+      fill("#65483e", 88, 65, 9, 5);
+      fill("#292736", 68, 70, 4, 6);
+      fill("#292736", 90, 70, 4, 6);
+      fill("#986259", 77, 85, 13, 3);
+      fill("#784645", 47, 37, 67, 17);
+      fill("#ce8e54", 51, 28, 57, 18);
+      fill("#e0af66", 60, 22, 38, 16);
+      fill("#f7cf86", 72, 20, 16, 26);
+      fill("#ffe2a2", 75, 27, 12, 12);
+      fill("#ad694a", 42, 47, 76, 8);
+      fill("#69504b", 69, 92, 27, 8);
+      fill("#dec094", 79, 111, 12, 15);
+    } else {
+      const sheet = name === "rook" ? outfitSheet(profile.outfit) : spriteSheets[name];
+      const zoom = name === "foreman" ? 4 : name === "rook" ? 5 : 7;
+      const w = sheet.width * zoom;
+      const h = sheet.height * zoom;
+      portrait.drawImage(sheet, Math.floor((160 - w) / 2), 133 - h, w, h);
+    }
+  }
+
+  const backdrop = document.createElement("canvas");
+  backdrop.width = WIDTH;
+  backdrop.height = HEIGHT;
+  const floor = backdrop.getContext("2d");
+  function floorRect(color, x, y, w, h) {
+    floor.fillStyle = color;
+    floor.fillRect(x, y, w, h);
+  }
+
+  function paintDepot() {
+    floorRect("#111a20", 0, 0, WIDTH, HEIGHT);
+    floorRect("#314049", 12, 12, WIDTH - 24, HEIGHT - 24);
+    floorRect("#222e39", 18, 18, WIDTH - 36, HEIGHT - 36);
+    for (let y = 24; y <= HEIGHT - 24; y += 8) {
+      for (let x = 24; x <= WIDTH - 24; x += 8) {
+        const hash = (x * 421 + y * 227 + x * y * 13) % 97;
+        const lane = Math.abs(y - ENGINE.y) < 24 || Math.abs(x - ENGINE.x) < 24;
+        if (!lane && (Math.abs(x - ENGINE.x) > 150 || Math.abs(y - ENGINE.y) > 96)) {
+          floorRect(hash % 3 === 0 ? "#24353a" : "#223139", x, y, 8, 8);
+        }
+        if (lane) {
+          floorRect(hash % 4 === 0 ? "#39424b" : "#343d46", x, y, 8, 8);
+          if (hash % 3 === 0) floorRect("#424a51", x + 1, y + 2, 5, 1);
+        }
+        if (hash % 6 === 0) floorRect("#4b4941", x + hash % 3, y + 4, 2, 1);
+        if (hash === 14) floorRect("#394851", x + 2, y + 4, 1, 3);
+      }
+    }
+    for (let y = 32; y < HEIGHT - 27; y += TILE) floorRect("#27323a", 20, y, WIDTH - 40, 1);
+    for (let x = 32; x < WIDTH - 27; x += TILE) floorRect("#27323a", x, 20, 1, HEIGHT - 40);
+    for (let x = 35; x < WIDTH - 24; x += 32) {
+      floorRect("#786545", x, ENGINE.y - 27, 12, 2);
+      floorRect("#786545", x, ENGINE.y + 25, 12, 2);
+    }
+    for (let y = 24; y < HEIGHT - 24; y += 32) {
+      floorRect("#786545", ENGINE.x - 27, y, 2, 12);
+      floorRect("#786545", ENGINE.x + 25, y, 2, 12);
+    }
+
+    for (const y of [14, HEIGHT - 17]) {
+      floorRect("#172029", 9, y - 5, WIDTH - 18, 10);
+      floorRect("#475861", 9, y - 2, WIDTH - 18, 3);
+      for (let x = 15; x < WIDTH - 10; x += 12) floorRect("#62717a", x, y - 4, 2, 7);
+    }
+    for (const x of [12, WIDTH - 14]) {
+      floorRect("#172029", x - 4, 14, 9, HEIGHT - 28);
+      floorRect("#40525a", x, 14, 2, HEIGHT - 28);
+      for (let y = 17; y < HEIGHT - 12; y += 12) floorRect("#66747a", x - 2, y, 6, 2);
+    }
+
+    const crates = [[52, 46], [136, 88], [119, 362], [87, 385], [193, 400], [570, 106], [620, 126],
+      [641, 396], [578, 374], [533, 407], [278, 96], [428, 92]];
+    for (const [x, y] of crates) {
+      floorRect("#17252a", x + 3, y + 4, 26, 18);
+      floorRect("#4e4f4a", x, y, 24, 17);
+      floorRect("#6b6553", x, y, 24, 3);
+      floorRect("#383d3d", x + 4, y + 5, 15, 8);
+      floorRect("#b29462", x + 6, y + 6, 4, 2);
+    }
+    for (const [x, y] of [[25, 24], [WIDTH - 39, 24], [25, HEIGHT - 41], [WIDTH - 39, HEIGHT - 41],
+      [182, 207], [530, 258], [331, 110], [390, 378]]) {
+      floorRect("#1c252a", x - 2, y - 2, 18, 17);
+      floorRect("#616555", x + 1, y, 13, 12);
+      floorRect("#d6a66d", x + 2, y + 2, 11, 3);
+      floorRect("#fff1ac", x + 4, y + 3, 7, 2);
+    }
+
+    const { x, y } = ENGINE;
+    floorRect("#141b26", x - 30, y - 27, 60, 54);
+    floorRect("#354850", x - 28, y - 25, 56, 50);
+    floorRect("#273842", x - 26, y - 23, 52, 46);
+    for (let dx = -25; dx <= 23; dx += 8) {
+      floorRect("#ae8353", x + dx, y + 23, 4, 2);
+      floorRect("#ae8353", x + dx, y - 25, 4, 2);
+    }
+    floorRect("#608072", x + 29, y + 7, 23, 2);
+    floorRect("#608072", x + 50, y + 9, 2, 124);
+    floorRect("#608072", x, y + 133, 52, 2);
+    floorRect("#608072", x, y + 134, 2, HEIGHT - y - 152);
+
+    floor.font = "bold 9px monospace";
+    floor.fillStyle = "#789098";
+    floor.textAlign = "left";
+    floor.fillText("WEST DRAIN", 60, 189);
+    floor.fillText("EAST LOADING YARD", 545, 188);
+    floor.fillText("LOWER LEVEL", 382, 401);
+    floor.fillText("VENTILATION", 382, 58);
+  }
+
+  function updateCamera(snap = false) {
+    const focus = phase === "menu" ? { x: ENGINE.x + 22, y: ENGINE.y + 11 } : rook;
+    const targetX = clamp(focus.x - VIEW_W / 2, 0, WIDTH - VIEW_W);
+    const targetY = clamp(focus.y - VIEW_H / 2, 0, HEIGHT - VIEW_H);
+    const follow = snap ? 1 : .21;
+    camera.x += (targetX - camera.x) * follow;
+    camera.y += (targetY - camera.y) * follow;
+  }
+
+  function drawShop() {
+    const { x, y } = SHOP;
+    rect("#151d24", x - 26, y - 14, 56, 36);
+    rect("#324c48", x - 24, y - 17, 48, 33);
+    rect("#53816e", x - 27, y - 20, 54, 11);
+    rect("#8dab88", x - 24, y - 21, 48, 3);
+    rect("#222f34", x - 19, y - 7, 38, 15);
+    rect("#9bb799", x - 17, y - 5, 31, 2);
+    rect("#607c62", x - 15, y - 2, 27, 7);
+    rect("#a4deb0", x - 3, y - 17, 6, 2);
+    rect("#a4deb0", x - 1, y - 19, 2, 6);
+    rect("#c1d59c", x + 13, y + 1, 4, 4);
+    ctx.font = "bold 8px monospace";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#b4e4bc";
+    ctx.fillText("SUPPLIES", x + 1, y + 28);
+    if (phase === "prep" && nearShop()) {
+      rect("#19332d", x - 20, y - 34, 40, 11);
+      ctx.fillStyle = "#c5edc3";
+      ctx.fillText("E SHOP", x, y - 26);
+    }
+  }
+
+  function drawMinimap() {
+    const left = VIEW_W - 92;
+    const top = VIEW_H - 65;
+    const w = 79;
+    const h = 51;
+    const xAt = x => left + x / WIDTH * w;
+    const yAt = y => top + y / HEIGHT * h;
+    rect("#101820e7", left - 3, top - 3, w + 6, h + 6);
+    ctx.strokeStyle = "#617879";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(left - 2.5, top - 2.5, w + 5, h + 5);
+    rect("#293943", left, yAt(ENGINE.y) - 1, w, 2);
+    rect("#293943", xAt(ENGINE.x) - 1, top, 2, h);
+    ctx.strokeStyle = "#8ca99b7d";
+    ctx.strokeRect(xAt(camera.x), yAt(camera.y), VIEW_W / WIDTH * w, VIEW_H / HEIGHT * h);
+    for (const index of stories[run.night - 1].gates) {
+      const gate = gates[index];
+      rect("#e6ac7c", xAt(gate.x) - 1, yAt(gate.y) - 1, 3, 3);
+    }
+    for (const e of enemies) rect(e.kind === "foreman" ? "#ffce83" : "#d98b80", xAt(e.x), yAt(e.y), 2, 2);
+    rect("#e3bf76", xAt(ENGINE.x) - 1, yAt(ENGINE.y) - 1, 3, 3);
+    rect("#88c8a0", xAt(SHOP.x), yAt(SHOP.y), 3, 3);
+    rect("#e5ffe7", xAt(rook.x) - 1, yAt(rook.y) - 1, 3, 3);
+  }
+
+  function circle(x, y, r, color, line = 1) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = line;
+    ctx.stroke();
+  }
+
+  function drawGates() {
+    const active = stories[run.night - 1].gates;
+    gates.forEach((gate, index) => {
+      const { x, y } = gate;
+      const open = active.includes(index);
+      const vertical = index === 1 || index === 3;
+      const width = vertical ? 34 : 14;
+      const height = vertical ? 14 : 34;
+      rect("#101722", x - width / 2, y - height / 2, width, height);
+      rect("#596069", x - width / 2, y - height / 2, width, 2);
+      rect(open && Math.sin(visualTime * 5) > -.4 ? "#f59471" : "#52645f", x - 2, y - 2, 4, 4);
+      ctx.font = "bold 8px monospace";
+      ctx.textAlign = "center";
+      ctx.fillStyle = open ? "#ffbf89" : "#a0aeb7";
+      const labelX = x + (index === 0 ? 22 : index === 2 ? -22 : 0);
+      const labelY = y + (index === 1 ? 18 : index === 3 ? -15 : -20);
+      ctx.fillText(gate.label, labelX, labelY);
+    });
+  }
+
+  function drawEngine() {
+    const { x, y } = ENGINE;
+    const broken = run.health <= 0;
+    const core = broken ? "#425259" : engineFlash ? "#ff9075" : "#85efbc";
+    rect("#111a24", x - 19, y - 13, 38, 32);
+    rect("#3e555c", x - 18, y - 16, 36, 29);
+    rect("#566e71", x - 14, y - 19, 28, 4);
+    rect("#1c2e38", x - 12, y - 14, 24, 25);
+    rect("#41635d", x - 9, y - 12, 18, 21);
+    rect(core, x - 7, y - 10, 14, 17);
+    rect(broken ? "#26343a" : "#dbffda", x - 3, y - 8, 6, 12);
+    for (let i = -14; i <= 14; i += 28) {
+      rect("#1d2932", x + i - 2, y - 11, 6, 21);
+      rect("#e1ab66", x + i - 1, y - 7, 3, 3);
+      rect("#7a9997", x + i - 1, y + 2, 3, 5);
+    }
+    if (!broken) {
+      ctx.save();
+      ctx.globalAlpha = .13;
+      circle(x, y, 29 + Math.sin(visualTime * 2.6) * 2, core, 2);
+      ctx.restore();
+    }
+    ctx.font = "bold 8px monospace";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#b3dacc";
+    ctx.fillText("DAWN ENGINE", x, y + 39);
+  }
+
+  function drawBuild(build) {
+    const { x, y, kind, level } = build;
+    const gear = defenses[kind];
+    const off = build.stalled > 0 || build.dim;
+    if (kind === 3 && !off) {
+      circle(x, y, gear.range, "#ffd37442");
+      ctx.fillStyle = "#ffd37410";
+      ctx.fill();
+    }
+    rect("#131c26", x - 7, y - 5, 14, 13);
+    rect("#435660", x - 6, y - 5, 12, 11);
+    if (!kind) {
+      rect("#37493b", x - 6, y - 6, 12, 12);
+      for (let i = -3; i <= 3; i += 3) rect(gear.color, x - 5, y + i, 10, 1);
+      return;
+    }
+    rect("#1e2d39", x - 4, y - 5, 8, 8);
+    rect(off ? "#c77c80" : gear.color, x - 3, y - 4, 6, 6);
+    if (gear.rate) {
+      const heading = build.angle ?? Math.PI;
+      for (let i = 1; i < 10; i++) rect(i < 6 ? "#33424e" : gear.color, x + Math.cos(heading) * i, y + Math.sin(heading) * i, 2, 2);
+    }
+    for (let i = 0; i < level; i++) rect("#f2c478", x - 4 + i * 4, y + 5, 2, 1);
+    if (off) circle(x, y, 10, "#df87ac70");
+  }
+
+  function drawEnemy(enemy) {
+    const { x, y, kind, radius } = enemy;
+    const hover = enemy.flies ? 3 + Math.sin(visualTime * 9 + enemy.bob) * 2 : Math.sin(visualTime * 8 + enemy.bob) * 1.2;
+    rect("#171e29", x - radius + 1, y + 5, radius * 2 - 2, 3);
+    if (kind === "wisp" && wispAura(enemy)) circle(x, y, 38, "#c783b343");
+    if (kind === "wisp" && enemy.disrupted > 0) circle(x, y, 13, "#9cddf0");
+    if (enemy.windup > 0) {
+      const reach = enemy.overtime ? 100 : 80;
+      circle(x, y, reach, "#f3a17b7d", 1);
+      circle(x, y, reach * (1 - enemy.windup / .9), "#f3a17b", 2);
+    }
+    sprite(kind, x, y - hover, kind === "foreman" ? 2 : 1, x > ENGINE.x && kind !== "foreman");
+    if (enemy.open > 0) {
+      rect("#fff2ba", x - 3, y + 2, 8, 5);
+      circle(x, y, 14 + 2 * Math.sin(visualTime * 18), "#f5ba70b3");
+    }
+    if (enemy.flash > 0) rect("#fff3cc", x, y - 3, 2, 2);
+    if (enemy.hp < enemy.maxHp || kind === "foreman") {
+      const barY = y - radius - (kind === "foreman" ? 13 : 7);
+      rect("#151a25", x - radius, barY, radius * 2, 2);
+      rect(enemy.color, x - radius, barY, radius * 2 * enemy.hp / enemy.maxHp, 2);
+    }
+  }
+
+  const mapKeys = Object.entries(sectors).flatMap(([chapter, areas]) =>
+    areas.map((_, index) => Number(chapter) * 10 + index));
+  const missionBackdrops = Object.fromEntries([...mapKeys, "lab"].map(key => {
+    const sheet = document.createElement("canvas");
+    sheet.width = WIDTH;
+    sheet.height = HEIGHT;
+    return [key, sheet];
+  }));
+
+  function fissureLeft(y) {
+    return 322 + Math.round(Math.sin(y * .066) * 15 + Math.cos(y * .11) * 10);
+  }
+
+  function paintMission(chapter, sector, final = false) {
+    const cave = chapter === 2;
+    const layer = missionBackdrops[final ? "lab" : chapter * 10 + sector].getContext("2d");
+    const fill = (color, x, y, w, h) => {
+      layer.fillStyle = color;
+      layer.fillRect(x, y, w, h);
+    };
+    fill(cave ? "#1c1521" : "#122329", 0, 0, WIDTH, HEIGHT);
+    const caveColors = [
+      ["#34303a", "#3c3443", "#312c38", "#393039"],
+      ["#302831", "#3e3038", "#44353a", "#362b34"],
+      ["#342831", "#382c34", "#3d3037", "#3b292e"],
+      ["#2f303f", "#343745", "#303342", "#3a3b45"],
+      ["#33333c", "#3a393b", "#3a353e", "#393c42"]
+    ];
+    const surfaceColors = [
+      ["#273941", "#293d45", "#2b3e46", "#25353d"],
+      ["#2b3938", "#303e3d", "#314543", "#263837"],
+      ["#2b3846", "#303e4c", "#354653", "#2b3e4a"],
+      ["#343442", "#3a3947", "#3e3a4b", "#333643"],
+      ["#323a35", "#3b433b", "#434b40", "#353f39"]
+    ];
+    const palette = (cave ? caveColors : surfaceColors)[sector];
+    for (let y = 16; y < HEIGHT - 16; y += 8) {
+      for (let x = 16; x < WIDTH - 16; x += 8) {
+        const noise = (x * 179 + y * 263 + x * y * 19 + sector * 37) % 97;
+        fill(palette[noise % palette.length], x, y, 8, 8);
+        if (noise % 7 === 0) fill(cave ? "#563b40" : "#35515a", x + 1, y + 3, 4, 1);
+      }
+    }
+    const mission = missions[3];
+    if (cave && sector === 2) {
+      // Exposed fissure and orange core light beneath a catwalk.
+      for (let y = 130; y < 331; y += 4) {
+        const left = fissureLeft(y);
+        fill("#4b2b35", left - 14, y, 97, 4);
+        fill("#8e3c3a", left, y, 64, 4);
+        fill("#c7593e", left + 11, y, 44, 4);
+        fill("#ed8652", left + 24, y, 22, 4);
+        if (y % 12 === 2) fill("#ffca81", left + 31, y, 8, 4);
+      }
+      fill("#242c38", 288, 205, 120, 25);
+      for (let x = 292; x < 408; x += 8) fill("#667179", x, 207, 3, 20);
+      fill("#b1a688", 290, 206, 113, 2);
+      fill("#66676c", 290, 226, 116, 2);
+      for (const [x, y] of [[74,81],[241,91],[671,70],[210,387],[460,384],[534,67],[91,421],[616,290]]) {
+        fill("#2d232f", x, y, 27, 20);
+        fill("#513e49", x + 2, y - 5, 19, 17);
+        fill("#694b53", x + 8, y - 7, 10, 4);
+      }
+    } else {
+      for (let y = 32; y < HEIGHT - 20; y += 16) fill("#203039", 20, y, WIDTH - 40, 1);
+      for (let x = 32; x < WIDTH - 20; x += 16) fill("#203039", x, 20, 1, HEIGHT - 40);
+      for (const feed of mission.targets.slice(0, 2)) {
+        const left = Math.min(feed.x, mission.machine.x);
+        fill("#285d67", left, feed.y - 11, Math.abs(feed.x - mission.machine.x), 3);
+        fill("#306b70", mission.machine.x - 2, feed.y - 11, 4, mission.machine.y - feed.y + 11);
+      }
+      for (const [x, y] of [[64,68],[215,84],[497,62],[655,70],[110,290],[272,355],[484,350],[635,387]]) {
+        fill("#18272f", x, y, 42, 28);
+        fill("#466470", x, y - 2, 38, 23);
+        fill("#192c37", x + 6, y + 2, 24, 12);
+        fill("#8dc4ad", x + 8, y + 5, 12, 2);
+        fill("#cf8a63", x + 24, y + 5, 3, 3);
+      }
+      for (let x = 281; x < 441; x += 16) {
+        fill("#9e7c4c", x, 173, 8, 3);
+        fill("#9e7c4c", x, 249, 8, 3);
+      }
+      fill("#354750", 315, 180, 88, 66);
+      fill("#20343d", 322, 185, 74, 57);
+    }
+    layer.font = "bold 9px monospace";
+    layer.fillStyle = cave ? "#c18d78" : "#92aeb0";
+    layer.fillText(final ? "VALE RESEARCH · RESTRICTED" : sectors[chapter][sector].title.toUpperCase(), 32, 41);
+    if (cave && sector === 2) layer.fillText("CORE FISSURE", 318, 351);
+    if (final) layer.fillText("PRESSURIZED RELEASE CHAMBER", 269, 162);
+  }
+
+  function drawMissionMarker(target, active, done) {
+    const { x, y } = target;
+    rect("#171f29", x - 11, y - 10, 22, 21);
+    rect(done ? "#455a55" : "#527a7e", x - 9, y - 12, 18, 17);
+    rect(done ? "#617c6c" : active ? "#ffcf83" : "#7a9a9a", x - 6, y - 9, 12, 6);
+    ctx.font = "bold 8px monospace";
+    ctx.fillStyle = active ? "#ffdfa0" : "#a1b5ae";
+    ctx.textAlign = "center";
+    ctx.fillText(target.name.toUpperCase(), x, y + 21);
+    if (active) {
+      const bob = Math.round(Math.sin(visualTime * 5) * 2);
+      rect("#f9d48c", x - 4, y - 22 + bob, 9, 2);
+      rect("#f9d48c", x - 2, y - 20 + bob, 5, 2);
+      rect("#f9d48c", x, y - 18 + bob, 1, 2);
+    }
+  }
+
+  function drawMachine(machine, state) {
+    const { x, y } = machine;
+    const alive = machine.hp > 0;
+    const exposed = state.stage === 2;
+    rect("#14232c", x - 26, y - 24, 52, 48);
+    rect(alive ? "#4b6573" : "#534442", x - 24, y - 22, 48, 42);
+    rect("#253845", x - 16, y - 27, 32, 45);
+    rect(alive ? (exposed ? "#ff9a63" : "#64c6d2") : "#534446", x - 11, y - 20, 22, 32);
+    rect(alive ? "#f6d8a7" : "#33282d", x - 3, y - 16, 6, 22);
+    if (alive && !exposed) circle(x, y, 28 + Math.sin(visualTime * 4) * 2, "#8de6eb", 2);
+    if (alive && exposed) {
+      rect("#17212e", x - 22, y - 33, 44, 3);
+      rect("#ffad74", x - 22, y - 33, 44 * machine.hp / machine.maxHp, 3);
+    }
+  }
+
+  function missionObjective() {
+    return run.adventure?.finalLab ? missions[3].targets[run.adventure.stage] : assignmentPoint();
+  }
+
+  function drawAdventure() {
+    const state = run.adventure;
+    const final = state?.finalLab;
+    const mission = final ? missions[3] : sectorLayout();
+    const stage = state?.stage ?? 0;
+    const objective = state && missionObjective();
+    ctx.drawImage(missionBackdrops[final ? "lab" : run.chapter * 10 + run.sector], Math.round(camera.x), Math.round(camera.y), VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H);
+    ctx.save();
+    ctx.translate(-Math.round(camera.x), -Math.round(camera.y));
+    if (final) {
+      missions[3].targets.forEach((point, i) => {
+        if (i !== 2) drawMissionMarker(point, i === stage, i < stage);
+      });
+      drawMachine(state.machine, state);
+      const holding = missions[3].targets[3];
+      const gate = missions[3].targets[4];
+      const vale = stage === 4 ? { x: rook.x - rook.dx * 17, y: rook.y - rook.dy * 17 } : stage > 4 ?
+        { x: gate.x - 19, y: gate.y + 8 } : { x: holding.x + 15, y: holding.y + 1 };
+      sprite("officer", gate.x + 16, gate.y + 1);
+      sprite("vale", vale.x, vale.y - 3);
+    } else {
+      const color = ["#cfaa71", "#8dc3ad", "#d79176", "#91a9d3", "#b9b57c"][run.sector];
+      for (let i = 0; i < 5; i++) {
+        const [x, y] = routePoints[(run.sector + i * 2) % routePoints.length];
+        rect("#15232d", x - 25, y - 25, 50, 48);
+        rect(color, x - 25, y - 25, 50, 2);
+        rect(color, x - 25, y + 21, 50, 2);
+      }
+      drawMissionMarker(mission.exit, !!state?.finished, false);
+      if (objective && !state.finished) drawMissionMarker(objective, true, false);
+      if (state?.lift) {
+        const { x, y } = state.lift;
+        if (run.chapter === 1) sprite("officer", x, y);
+        else {
+          rect("#20262f", x - 8, y - 6, 16, 13);
+          rect(color, x - 6, y - 7, 12, 9);
+        }
+      }
+      if (state && !state.finished && currentAssignment()[0] === "hold" && state.order === 2) {
+        const [x, y] = routePoints[(run.sector * 2 + state.assignment * 4) % routePoints.length];
+        circle(x, y, 116, "#d8c58d70");
+      }
+    }
+    if (!state?.cacheUsed) drawMissionMarker({ ...mission.cache, name: "MEDKITS" }, false, false);
+    for (const enemy of enemies) drawEnemy(enemy);
+    rect("#182129", rook.x - 7, rook.y + 5, 14, 3);
+    if (!rook.invincible || Math.floor(visualTime * 16) % 2 === 0) sprite("rook", rook.x, rook.y - 3, 1, rook.dx < 0);
+    rect("#ffe3a6", rook.x + rook.dx * 11 - 1, rook.y + rook.dy * 11 - 1, 2, 2);
+    for (const bolt of bullets) rect(bolt.color, bolt.x, bolt.y, 3, 2);
+    for (const particle of particles) rect(particle.color, particle.x, particle.y, 2, 2);
+    ctx.restore();
+
+    if (phase !== "adventure" || !objective) return;
+    const left = VIEW_W - 92;
+    const top = VIEW_H - 64;
+    const xAt = x => left + x / WIDTH * 79;
+    const yAt = y => top + y / HEIGHT * 51;
+    rect("#131d27e9", left - 3, top - 3, 85, 57);
+    ctx.strokeStyle = "#72898a";
+    ctx.strokeRect(left - 3, top - 3, 85, 57);
+    ctx.strokeStyle = "#819f926e";
+    ctx.strokeRect(xAt(camera.x), yAt(camera.y), VIEW_W / WIDTH * 79, VIEW_H / HEIGHT * 51);
+    for (const enemy of enemies) rect("#c27c73", xAt(enemy.x), yAt(enemy.y), 2, 2);
+    rect("#fff0b5", xAt(rook.x) - 1, yAt(rook.y) - 1, 3, 3);
+    rect("#f8b759", xAt(objective.x) - 2, yAt(objective.y) - 2, 4, 4);
+  }
+
+  function draw() {
+    if (run.chapter > 1 || ["sector", "adventure", "epilogue"].includes(phase) || (phase === "over" && run.adventure)) return drawAdventure();
+    ctx.drawImage(backdrop, Math.round(camera.x), Math.round(camera.y), VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H);
+    ctx.save();
+    ctx.translate(-Math.round(camera.x), -Math.round(camera.y));
+    drawGates();
+    drawEngine();
+    drawShop();
+    if (phase === "prep" && selected >= 0) {
+      const spot = placement();
+      const open = spot.clear && run.coins >= defenses[selected].cost;
+      const gear = defenses[selected];
+      const color = open ? "#a9f2bf" : "#f8a58c";
+      if (open) circle(spot.x, spot.y, gear.range, gear.color + "50");
+      rect(open ? "#a9f2bf25" : "#f8a58c25", spot.x - 8, spot.y - 8, 16, 16);
+      for (const dy of [-8, 7]) {
+        rect(color, spot.x - 8, spot.y + dy, 4, 1);
+        rect(color, spot.x + 4, spot.y + dy, 4, 1);
+      }
+      for (const dx of [-8, 7]) {
+        rect(color, spot.x + dx, spot.y - 8, 1, 4);
+        rect(color, spot.x + dx, spot.y + 4, 1, 4);
+      }
+    }
+
+    for (const d of run.builds) drawBuild(d);
+    for (const enemy of enemies) drawEnemy(enemy);
+    rect("#161d28", rook.x - 7, rook.y + 4, 14, 4);
+    if (!rook.invincible || Math.floor(visualTime * 16) % 2 === 0) {
+      sprite("rook", rook.x, rook.y - 3 + (rook.moving ? Math.round(Math.sin(visualTime * 15)) : 0), 1, rook.dx < 0);
+    }
+    rect("#ffe3a6", rook.x + rook.dx * 9 - 1, rook.y + rook.dy * 9 - 1, 2, 2);
+    for (const b of bullets) {
+      rect(b.color, b.x, b.y, 2, 2);
+      rect(b.color + "75", b.x - b.dx * 4, b.y - b.dy * 4, 2, 2);
+    }
+    for (const p of particles) rect(p.color, p.x, p.y, p.life > .3 ? 2 : 1, p.life > .3 ? 2 : 1);
+    for (const r of rings) circle(r.x, r.y, 3 + r.max * (1 - r.time / .48), "#f0aa7d", 2);
+    ctx.restore();
+    if (phase === "prep" || phase === "wave") drawMinimap();
+    if (phase === "menu") {
+      rect("#1b2c31", 325, 176, 106, 20);
+      sprite("rook", 375, 149, 5);
+    }
+    if (phase === "wave" && timeLeft <= 12) {
+      ctx.fillStyle = `rgba(249, 174, 119, ${.20 * (1 - timeLeft / 12)})`;
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    }
+  }
+
+  function drawWheel() {
+    const middle = 144;
+    const slice = 2 * Math.PI / mutators.length;
+    const progress = clamp((WHEEL_TIME - timeLeft) / WHEEL_SPIN, 0, 1);
+    const stop = 5 * Math.PI * 2 - run.mutation * slice;
+    const rotation = reducedMotion ? (progress === 1 ? stop : 0) : stop * (1 - (1 - progress) ** 3);
+    wheel.clearRect(0, 0, 288, 288);
+    wheel.textAlign = "center";
+    wheel.textBaseline = "middle";
+    wheel.font = "bold 17px monospace";
+    for (let i = 0; i < mutators.length; i++) {
+      const heading = -Math.PI / 2 + rotation + i * slice;
+      wheel.beginPath();
+      wheel.moveTo(middle, middle);
+      wheel.arc(middle, middle, 117, heading - slice / 2, heading + slice / 2);
+      wheel.closePath();
+      wheel.fillStyle = mutators[i].color;
+      wheel.fill();
+      wheel.lineWidth = 3;
+      wheel.strokeStyle = "#142128";
+      wheel.stroke();
+      wheel.fillStyle = "#fff0ce";
+      wheel.fillText(mutators[i].name.toUpperCase(), middle + Math.cos(heading) * 77,
+        middle + Math.sin(heading) * 77, 84);
+    }
+    wheel.beginPath();
+    wheel.arc(middle, middle, 119, 0, 2 * Math.PI);
+    wheel.lineWidth = 4;
+    wheel.strokeStyle = progress === 1 ? "#f8c779" : "#b6c9ac";
+    wheel.stroke();
+    wheel.beginPath();
+    wheel.arc(middle, middle, 20, 0, 2 * Math.PI);
+    wheel.fillStyle = "#15272e";
+    wheel.fill();
+    wheel.fillStyle = "#f8c779";
+    wheel.fillRect(middle - 4, middle - 4, 8, 8);
+    wheel.beginPath();
+    wheel.moveTo(middle - 11, 12);
+    wheel.lineTo(middle + 11, 12);
+    wheel.lineTo(middle, 38);
+    wheel.closePath();
+    wheel.fill();
+  }
+
+  const slots = [weapons[0].name, "Upgrade gun", "Medkits"].map((name, index) => {
+    const slot = document.createElement("div");
+    slot.className = "slot";
+    const title = document.createElement("div");
+    title.className = "slot-head";
+    const key = document.createElement("kbd");
+    key.textContent = index + 1;
+    const text = document.createElement("span");
+    text.textContent = name;
+    title.append(key, text);
+    const detail = document.createElement("small");
+    slot.append(title, detail);
+    ui.rack.append(slot);
+    return { slot, detail, text };
+  });
+
+  let lastStatus = "";
+  function refreshStatus() {
+    const exploring = phase === "adventure";
+    const state = exploring && run.adventure;
+    const activeOrder = state && !state.finalLab && !state.finished;
+    const seconds = Math.ceil(exploring ? (state.finalLab ? state.clock ?? 0 :
+      activeOrder ? assignmentSeconds[state.assignment] - state.elapsed : 0) : timeLeft);
+    const shop = phase === "prep" && nearShop();
+    const active = phase === "prep" || phase === "wave" || phase === "tutorial" || exploring;
+    const objective = exploring && missionObjective();
+    const prompt = objective && distance(rook, objective) <= 36;
+    const available = !activeOrder || orderAvailable();
+    const status = [phase, screen, run.night, run.coins, run.health, rook.hp, seconds, selected,
+      shop, run.medkits, run.parts, run.weapon, run.hasSpread, run.hasArc, run.stock.join(","),
+      run.chapter, run.sector, state?.stage, state?.assignment, state?.order, state?.finished, prompt, available].join("/");
+    if (status === lastStatus) return;
+    lastStatus = status;
+    ui.readouts.hidden = !active;
+    ui["engine-gauge"].hidden = exploring;
+    ui.objective.hidden = !objective || !!screen;
+    if (objective) {
+      const canInteract = available && !(state.finalLab && state.stage === 2);
+      const hold = activeOrder && currentAssignment()[0] === "hold" && state.order === 2 && !available;
+      ui.objective.textContent = (hold ? "Stay inside the marked perimeter." : objective.objective) +
+        (prompt && canInteract ? " · E" : !available && !hold ? " · Pending" : "");
+    }
+    ui.rack.hidden = !active || !!screen;
+    ui.radio.hidden = !active || !!screen || phase === "tutorial";
+    const buildHint = selected < 0 ? "B · Choose defense" :
+      `Space · Place ${defenses[selected].name} ×${run.stock[selected]}  |  B · Defenses`;
+    ui.help.textContent = !active || screen || phase === "tutorial" ? "" : exploring ?
+      "E · Interact  |  Space · Fire  |  Esc · Menu" : phase === "prep" ?
+      (shop ? "E · Shop  |  B · Defenses  |  Enter · Ring bell" : `${buildHint}  |  Enter · Ring bell`) :
+      `Space · Fire  |  R · Engine kit ×${run.parts}  |  Esc · Menu`;
+    ui.night.textContent = exploring ? `CHAPTER ${run.chapter}/3` : `ROUND ${run.night}/3`;
+    ui.phase.textContent = exploring ? sectorDefinition().title : phase === "tutorial" ? "GUIDE" : phase === "prep" ? "PREP" : "DEFEND";
+    ui.coins.textContent = `◈ ${run.coins}`;
+    ui.health.value = run.health;
+    ui.health.style.setProperty("--meter", run.health > 35 ? "#a5e3b9" : "#ff9982");
+    ui["health-text"].textContent = run.health + "%";
+    ui["rook-health"].value = rook.hp;
+    ui["rook-health"].style.setProperty("--meter", rook.hp > 35 ? "#f8c779" : "#ff9982");
+    ui["rook-text"].textContent = rook.hp + "%";
+    const ticking = exploring ? state.clock !== null || activeOrder : active && phase !== "tutorial";
+    ui.time.textContent = ticking ? (state?.clock != null ? "ESCAPE " : activeOrder ? "CHECK " : "") +
+      `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}` : "";
+    slots[0].slot.dataset.selected = run.weapon === 0;
+    slots[0].detail.textContent = run.weapon === 0 ? "Equipped" : "Ready";
+    slots[1].slot.dataset.selected = run.weapon > 0;
+    slots[1].slot.dataset.locked = !run.hasSpread && !run.hasArc;
+    slots[1].text.textContent = run.weapon ? weapons[run.weapon].name : run.hasSpread ? weapons[1].name :
+      run.hasArc ? weapons[2].name : "Upgrade gun";
+    slots[1].detail.textContent = run.hasSpread && run.hasArc ? "Press 2 to cycle" :
+      run.weapon ? "Equipped" : run.hasSpread || run.hasArc ? "Ready" : "Buy at booth";
+    slots[2].detail.textContent = `×${run.medkits} · Use to heal`;
+  }
+
+  function refreshAlarm() {
+    const running = phase === "adventure" && run.adventure.clock !== null && !screen;
+    ui["escape-count"].hidden = !running;
+    ui["escape-lights"].hidden = !running;
+    if (!running) {
+      if (phase !== "adventure" || run.adventure.clock === null) alarmSecond = null;
+      return;
+    }
+    const second = Math.ceil(run.adventure.clock);
+    if (second === alarmSecond) return;
+    alarmSecond = second;
+    const side = second % 2 ? "left" : "right";
+    ui["escape-count"].dataset.side = side;
+    ui["escape-lights"].dataset.side = side;
+    ui["escape-seconds"].textContent = second;
+    sound(second % 2 ? 745 : 470, .3, "triangle", .08, second % 2 ? 470 : 745);
+  }
+
+  function refreshCombatReadouts() {
+    const active = phase === "wave" || phase === "prep";
+    const boss = phase === "wave" && enemies.find(enemy => enemy.kind === "foreman");
+    ui["armor-note"].hidden = !active || !!screen || !turretResistance();
+    ui["boss-meter"].hidden = !boss || !!screen;
+    if (boss && !screen) {
+      ui["boss-health"].value = boss.hp / boss.maxHp * 100;
+      ui["boss-status"].textContent = boss.open ? "The Night Foreman · Clock exposed" :
+        boss.overtime ? "The Night Foreman · Overtime" : "The Night Foreman";
+    }
+  }
+
+  function applySettings() {
+    ui.stage.style.setProperty("--yard-light", profile.settings.brightness / 100);
+  }
+
+  const settingsRows = [
+    { label: "Brightness", key: "brightness", min: 40 },
+    { label: "Sound volume", key: "volume", min: 0 }
+  ];
+
+  function closeScreen() {
+    screen = null;
+    ui.menu.hidden = true;
+    ui.stage.dataset.blur = false;
+    held.clear();
+    if (phase === "wheel") updateWheel();
+  }
+
+  function openScreen(name, index = 0) {
+    screen = name;
+    menuIndex = index;
+    ui["menu-note"].textContent = "";
+    ui.stage.dataset.blur = phase === "prep" || phase === "wheel" || phase === "wave" || phase === "adventure";
+    ui.menu.hidden = false;
+    if (phase === "wheel") ui.mutation.hidden = true;
+    ui.menu.dataset.screen = name;
+    held.clear();
+    renderMenu();
+  }
+
+  function buySupply(item, bank) {
+    const balance = bank ? profile : run;
+    const currency = bank ? "bank" : "coins";
+    const price = bank ? item.bank : item.price;
+    if (balance[currency] < price) return menuMessage("You need more coins.");
+    if (balance[item.key] >= 9) return menuMessage("Your supply pouch is full.");
+    balance[currency] -= price;
+    balance[item.key]++;
+    const saved = bank ? storeProfile() : saveProgress();
+    renderMenu();
+    menuMessage(saved ? `${item.name} added ${bank ? "to your next shift" : "to your pouch"}.` : "Supply added for this session.");
+    sound(500, .14, "triangle", .075, 790);
+  }
+
+  function buyDefense(kind) {
+    const gear = defenses[kind];
+    if (run.night < gear.night) return menuMessage(`${gear.name} arrives in Round ${gear.night}.`);
+    if (run.coins < gear.cost) return menuMessage(`You need ${gear.cost} coins.`);
+    run.coins -= gear.cost;
+    run.stock[kind]++;
+    selected = kind;
+    saveProgress();
+    renderMenu();
+    menuMessage(`${gear.name} packed. Leave the booth and press Space to place it.`);
+    sound(500, .14, "triangle", .075, 790);
+  }
+
+  function buyGun(kind) {
+    const gun = weapons[kind];
+    const owned = kind === 1 ? "hasSpread" : "hasArc";
+    if (run[owned]) return menuMessage(`${gun.name} is already in slot 2.`);
+    if (gun.night && run.night < gun.night) return menuMessage(`${gun.name} arrives in Round ${gun.night}.`);
+    if (run.coins < gun.cost) return menuMessage(`You need ${gun.cost} coins.`);
+    run.coins -= gun.cost;
+    run[owned] = true;
+    run.weapon = kind;
+    saveProgress();
+    renderMenu();
+    menuMessage(`${gun.name} equipped in slot 2.`);
+    sound(500, .14, "triangle", .075, 790);
+  }
+
+  function equipOutfit(index) {
+    const item = outfits[index];
+    if (!profile.wardrobe.includes(index)) {
+      if (profile.bank < item.cost) return menuMessage(`You need ${item.cost} banked coins.`);
+      profile.bank -= item.cost;
+      profile.wardrobe.push(index);
+    }
+    profile.outfit = index;
+    const saved = storeProfile();
+    renderMenu();
+    menuMessage(saved ? `${item.name} equipped.` : `${item.name} equipped for this session.`);
+    sound(435, .17, "triangle", .07, 690);
+  }
+
+  function previewOutfit() {
+    const preview = ui["outfit-preview"];
+    preview.hidden = screen !== "cosmetics";
+    if (preview.hidden) return;
+    const canvas = preview.getContext("2d");
+    canvas.imageSmoothingEnabled = false;
+    canvas.clearRect(0, 0, 80, 80);
+    const sheet = outfitSheet(outfits[menuIndex] ? menuIndex : profile.outfit);
+    canvas.drawImage(sheet, (80 - sheet.width * 4) / 2, (80 - sheet.height * 4) / 2, sheet.width * 4, sheet.height * 4);
+  }
+
+  function menuMessage(message) {
+    ui["menu-note"].textContent = message;
+  }
+
+  function exitMenu() {
+    if (["pause", "field", "build"].includes(screen)) return closeScreen();
+    if (screen === "field-defenses") return openScreen("field", 4);
+    if (screen === "cosmetics") return openScreen("bank", 2);
+    if (screen === "quit") return openScreen("pause", 4);
+    if (screen === "settings" || screen === "controls") {
+      return phase === "menu" ? openScreen("title", 3) : openScreen("pause", screen === "settings" ? 1 : 3);
+    }
+    if (screen === "replace") return openScreen("difficulty");
+    if (screen !== "title") openScreen("title");
+  }
+
+  let pendingDifficulty = 1;
+  function chooseDifficulty(difficulty) {
+    pendingDifficulty = difficulty;
+    if (profile.active || profile.ending) openScreen("replace");
+    else startNew(difficulty);
+  }
+
+  function renderMenu() {
+    const saved = profile.active || profile.ending;
+    const bank = screen === "bank";
+    const supplyRows = () => supplies.map(item => ({
+      label: item.name, value: `${bank ? item.bank : item.price} coins · ${(bank ? profile : run)[item.key]} held`,
+      action: () => buySupply(item, bank)
+    }));
+    const back = { label: "Back", action: exitMenu };
+    const views = {
+      title: ["Lamplight Depot", "Night Shift Defense", "Defend the depot. Follow the missing crew below.",
+        [
+          { label: "New game", action: () => openScreen("difficulty", 1) },
+          { label: "Continue", value: profile.ending ? "Rescue scene" : profile.active ?
+            (profile.active.run.adventure || profile.active.phase === "sector" || profile.active.run.chapter > 1 ?
+              `Chapter ${profile.active.run.chapter}` : `Round ${profile.active.run.night}`) : "No save yet",
+            disabled: !saved, action: restoreProgress },
+          { label: "Shop", value: `${profile.bank} banked`, action: () => openScreen("bank") },
+          { label: "Help & settings", action: () => openScreen("settings") }
+        ]],
+      difficulty: ["New game", "Choose difficulty", "Each step gives the monsters more health.",
+        [...difficulties.map((d, i) => ({
+          label: d.name, value: `${Math.round(d.multiplier * 100)}% base health`, action: () => chooseDifficulty(i)
+        })), back]],
+      replace: ["New game", "Replace saved shift?", "Starting a new game replaces the unfinished shift. Your banked coins and shop supplies stay with you.",
+        [back, { label: "Start new game", action: () => startNew(pendingDifficulty) }]],
+      bank: ["Between runs", "Depot shop", `${profile.bank} banked coins. Purchases are packed for your next new game.\n${supplies.map(item => item.detail).join(" ")}`,
+        [...supplyRows(), { label: "Cosmetics", value: outfits[profile.outfit].name, action: () => openScreen("cosmetics", profile.outfit) }, back]],
+      cosmetics: ["Depot shop", "Wardrobe", `${profile.bank} banked coins. Preview an outfit, then press Enter to buy or equip it.`,
+        [...outfits.map((item, i) => ({ label: item.name,
+          value: profile.outfit === i ? "Equipped" : profile.wardrobe.includes(i) ? "Owned" : `${item.cost} coins`,
+          action: () => equipOutfit(i) })), back]],
+      field: ["On-site supplies", "Supply booth", `${run.coins} shift coins. Spread covers a wide arc. Arc pierces up to three monsters and shuts off Wickwisp auras.`,
+        [...supplyRows(), { label: weapons[1].name, value: run.hasSpread ? "Owned" : `${weapons[1].cost} coins`, action: () => buyGun(1) },
+          { label: weapons[2].name, value: run.hasArc ? "Owned" : run.night < weapons[2].night ? "Round 3" : `${weapons[2].cost} coins`, action: () => buyGun(2) },
+          { label: "Defenses", action: () => openScreen("field-defenses") },
+          { label: "Leave booth", action: closeScreen }]],
+      "field-defenses": ["Supply booth", "Buy defenses", `${run.coins} shift coins. Bought defenses go into your build stock.`,
+        [...turretKinds.map(i => {
+          const gear = defenses[i];
+          return { label: gear.name, value: run.night < gear.night ? `Round ${gear.night}` : `${gear.cost} coins · ×${run.stock[i]}`,
+            action: () => buyDefense(i) };
+        }), back]],
+      build: ["Prep phase", "Choose defense", "Face an open tile and press Space to place the selected defense.",
+        [...turretKinds.map(i => ({
+          label: defenses[i].name, value: `×${run.stock[i]}`, action: () => selectDefense(i)
+        })), back]],
+      pause: [`${run.chapter > 1 ? "Chapter " + run.chapter : "Round " + run.night} · ${difficulties[run.difficulty].name}`, "Paused", "The game is paused.",
+        [
+          { label: "Resume game", action: closeScreen },
+          { label: "Settings", action: () => openScreen("settings") },
+          { label: "Save progress", action: () => menuMessage(saveProgress() ? "Saved in this browser." : "Browser storage is unavailable.") },
+          { label: "Controls", action: () => openScreen("controls") },
+          { label: "Quit game", action: () => openScreen("quit") }
+        ]],
+      quit: ["Pause menu", "Return to title?", "Your current shift will be saved. Choose Continue to pick it up again.",
+        [back, { label: "Save and quit", action: () => { saveProgress(); showMenu(); } }]],
+      settings: ["Help & settings", "Options", "Use Left and Right to change the selected setting.",
+        [...settingsRows.map(setting => ({ ...setting, value: `${profile.settings[setting.key]}%` })),
+          { label: "Controls", action: () => openScreen("controls") }, back]],
+      controls: ["Keyboard controls", "Controls",
+        "WASD / arrows · Move and aim\nSpace · Fire or place a turret\n1 · Rivet Gun   2 · Cycle upgrade guns\n3 / Q · Medkit   R · Engine kit\nE · Shop or interact   B · Choose turret during prep\nBackspace · Cancel placement\nF · Repair engine   U · Upgrade turret during prep\nEnter · Ring bell   Esc · Pause",
+        [back]]
+    };
+    const [label, title, copy, rows] = views[screen];
+    menuRows = rows;
+    ui["menu-label"].textContent = label;
+    ui["menu-title"].textContent = title;
+    ui["menu-copy"].textContent = copy;
+    ui["menu-back"].hidden = screen === "title";
+    ui["menu-source"].hidden = screen !== "title";
+    ui["menu-list"].replaceChildren(...rows.map(({ label, value, disabled }, i) => {
+      const row = document.createElement("div");
+      row.className = "menu-row";
+      row.setAttribute("role", "option");
+      row.setAttribute("aria-selected", String(i === menuIndex));
+      row.setAttribute("aria-disabled", String(!!disabled));
+      const right = document.createElement("span");
+      right.className = "menu-value";
+      right.textContent = value || "";
+      row.append(label, right);
+      return row;
+    }));
+    previewOutfit();
+  }
+
+  function menuInput(code) {
+    if (code === "Escape" || code === "Backspace") return exitMenu();
+    if (code === "KeyC" && screen === "title") return downloadSource();
+    if (["ArrowUp", "KeyW", "ArrowDown", "KeyS"].includes(code)) {
+      const direction = code === "ArrowUp" || code === "KeyW" ? -1 : 1;
+      menuIndex = (menuIndex + direction + menuRows.length) % menuRows.length;
+      menuMessage("");
+      return renderMenu();
+    }
+    const row = menuRows[menuIndex];
+    const direction = code === "ArrowLeft" || code === "KeyA" ? -1 : code === "ArrowRight" || code === "KeyD" ? 1 : 0;
+    if (row.key && direction) {
+      profile.settings[row.key] = clamp(profile.settings[row.key] + direction * 10, row.min, 100);
+      applySettings();
+      if (row.key === "volume") resumeAudio();
+      storeProfile();
+      return renderMenu();
+    }
+    if (code === "Enter") {
+      if (row.disabled) menuMessage("Start a new game to create a save.");
+      else if (row.key) menuMessage("Use Left and Right to change it.");
+      else row.action();
+    }
+  }
+
+  function showWin() {
+    dialog("Campaign complete", "Daybreak at Lamplight", "The crew is home, Dr. Vale is in custody, and the Earth’s core has stopped cracking.", "Title screen");
+  }
+
+  function activate() {
+    if (["intro", "briefing", "epilogue", "chapter", "sector", "finale"].includes(phase)) {
+      const scenes = currentScenes();
+      scenePage++;
+      if (scenePage < scenes.length) {
+        showCutscene();
+        saveProgress();
+      } else if (phase === "intro") {
+        startGuide();
+      } else if (phase === "briefing") {
+        beginPrep();
+      } else if (phase === "epilogue") {
+        startChapter(2);
+      } else if (phase === "chapter") {
+        openSector(0);
+      } else if (phase === "sector") {
+        beginAdventure();
+      } else {
+        phase = "win";
+        ui.cutscene.hidden = true;
+        showWin();
+        saveProgress();
+      }
+    } else if (phase === "tutorial") {
+      scenePage++;
+      if (scenePage === guideSteps.length) beginPrep();
+      else {
+        showGuide();
+        saveProgress();
+      }
+    } else if (phase === "prep") {
+      startWheel();
+    } else if (phase === "dawn") {
+      phase = "briefing";
+      scenePage = 0;
+      ui.veil.hidden = true;
+      showCutscene();
+      saveProgress();
+    } else if (phase === "over") {
+      if (run.adventure) {
+        if (checkpoint.adventure?.finalLab) {
+          run = structuredClone(checkpoint);
+          phase = "adventure";
+          ui.veil.hidden = true;
+          rook.hp = run.rookHealth;
+          beginReleaseChamber();
+        } else beginAdventure(checkpoint);
+      }
+      else beginPrep(checkpoint);
+    } else if (phase === "win") {
+      profile.active = null;
+      profile.ending = null;
+      storeProfile();
+      showMenu();
+    }
+  }
+
+  async function downloadSource() {
+    if (location.protocol === "file:") return tell("You already have the HTML source in this file.");
+    try {
+      const response = await fetch(location.href);
+      if (!response.ok) throw new Error("Source unavailable");
+      const blob = new Blob([await response.text()], { type: "text/html" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "index.html";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      tell("Saved a copy of index.html.");
+    } catch {
+      tell("Use your browser’s View Page Source command to copy the HTML.");
+    }
+  }
+
+  const actions = new Set([
+    "Enter", "Escape", "Space", "Backspace", "Digit1", "Digit2", "Digit3",
+    "KeyF", "KeyU", "KeyE", "KeyQ", "KeyR", "KeyC", "KeyB", "KeyW", "KeyA", "KeyS", "KeyD",
+    "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"
+  ]);
+  window.addEventListener("keydown", event => {
+    const { code } = event;
+    if (event.ctrlKey || event.metaKey || event.altKey || !actions.has(code)) return;
+    event.preventDefault();
+    if (event.repeat) return;
+    if (openingElapsed !== null) {
+      if (code === "Enter" || code === "Escape") finishOpening();
+      return;
+    }
+    resumeAudio();
+    if (screen) return menuInput(code);
+    if (code === "Enter") return activate();
+    if (code === "Escape") {
+      if (phase === "tutorial") return beginPrep();
+      if (phase === "over") return showMenu();
+      if (phase === "prep" || phase === "wheel" || phase === "wave" || phase === "adventure") openScreen("pause");
+      return;
+    }
+    if (phase === "tutorial") { held.add(code); return; }
+    if (phase !== "prep" && phase !== "wave" && phase !== "adventure") return;
+    held.add(code);
+    if (code === "Digit1") { run.weapon = 0; return; }
+    if (code === "Digit2") {
+      if (!run.hasSpread && !run.hasArc) return tell("Buy an upgrade gun at the booth.");
+      run.weapon = run.hasArc && (!run.hasSpread || run.weapon === 1) ? 2 : 1;
+      return;
+    }
+    if (code === "Digit3" || code === "KeyQ") return useSupply(supplies[0]);
+    if (code === "KeyR" && phase !== "adventure") return useSupply(supplies[1]);
+    if (code === "KeyE") {
+      if (phase === "adventure") return interactAdventure();
+      if (phase === "wave") return tell("The supply booth opens during prep.");
+      if (!nearShop()) return tell("Find the green cross southeast of the engine.");
+      return openScreen("field");
+    }
+    if (phase !== "prep") return;
+    if (code === "KeyB") return openScreen("build", Math.max(0, turretKinds.indexOf(selected)));
+    if (code === "Space") place();
+    if (code === "Backspace") selected = -1;
+    if (code === "KeyF") repair();
+    if (code === "KeyU") upgrade();
+  });
+
+  window.addEventListener("keyup", event => held.delete(event.code));
+  function suspend() {
+    held.clear();
+    if (phase === "prep" || phase === "wheel" || phase === "wave" || phase === "adventure") {
+      saveProgress();
+      if (!screen) openScreen("pause");
+    }
+  }
+  window.addEventListener("blur", suspend);
+  window.addEventListener("pagehide", saveProgress);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) suspend();
+  });
+
+  let previous;
+  let accumulated = 0;
+  const fixedStep = 1 / 60;
+  function frame(now) {
+    const elapsed = previous === undefined ? 0 : Math.min((now - previous) / 1000, .1);
+    previous = now;
+    updateOpening(elapsed);
+    if (!screen || phase === "menu") visualTime += elapsed;
+    updateCamera();
+    accumulated += elapsed;
+    while (accumulated >= fixedStep) {
+      step(fixedStep);
+      accumulated -= fixedStep;
+    }
+    draw();
+    if (phase === "wheel" && !screen) drawWheel();
+    if (phase === "tutorial") guidePointer();
+    refreshStatus();
+    refreshCombatReadouts();
+    refreshAlarm();
+    requestAnimationFrame(frame);
+  }
+
+  paintDepot();
+  for (const key of mapKeys) paintMission(Math.floor(key / 10), key % 10);
+  paintMission(3, 4, true);
+  applySettings();
+  showMenu();
+  ui.game.inert = true;
+  ui.opening.hidden = false;
+  openingElapsed = 0;
+  updateOpening(0);
+  requestAnimationFrame(frame);
+})();
+</script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a63b68a08cc0fb3a',t:'MTc5NjIyNTgwMg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a63b68a08cc0fb3a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
