@@ -47,6 +47,69 @@
   .opening-skip {
     position: absolute; bottom: max(24px, env(safe-area-inset-bottom)); color: var(--muted); font-size: .875rem;
   }
+  .device-picker { z-index: 11; overflow: auto; }
+  .device-panel {
+    width: min(100%, 470px); padding: clamp(18px, 5vw, 32px);
+    background: #142128; border: 1px solid #698a80; box-shadow: 5px 5px #080e15;
+  }
+  .device-panel h2 { color: var(--paper); }
+  .device-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 16px; }
+  .device-button, .touch-button {
+    border: 1px solid #647d78; background: #203239; color: var(--paper);
+    border-radius: 3px; font: 700 .875rem/1.25 var(--mono); cursor: pointer; touch-action: manipulation;
+  }
+  .device-button { padding: 13px 6px; font-size: 1.05rem; }
+  .device-button small { display: block; margin-top: 5px; color: var(--muted); font-size: .8rem; font-weight: normal; }
+  .device-button:focus-visible, .touch-button:focus-visible, .touch-menu-row:focus-visible {
+    outline: 2px solid var(--mint); outline-offset: 2px;
+  }
+  .touch-button { min-height: 44px; padding: 5px 8px; }
+  .opening-skip.touch-button { color: var(--muted); background: #142128; }
+  .touch-only { display: none; }
+  #game[data-input="phone"] .keyboard-only { display: none; }
+  #game[data-input="phone"] .touch-only:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; }
+  #game[data-input="phone"] .overlay { align-items: safe center; }
+  .phone-pause { flex: 0 0 44px; width: 44px; font-size: 1.35rem; }
+  .touch-menu-row { text-align: left; width: 100%; cursor: pointer; touch-action: manipulation; }
+  .touch-menu-row, .touch-setting, .phone-prompt { min-height: 44px; }
+  .touch-setting { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .touch-setting .touch-button { width: 44px; padding: 3px; }
+  .touch-setting-controls { display: inline-flex; align-items: center; gap: 7px; }
+  .touch-slot { position: absolute; inset: 0; border: 0; background: transparent; cursor: pointer; touch-action: manipulation; }
+  .touch-slot:focus-visible { outline: 2px solid var(--mint); outline-offset: -2px; }
+  .touch-slot:active { background: #abe9c31c; }
+  .slot { position: relative; }
+  #game[data-input="phone"] .touch-deck:not([hidden]) {
+    display: flex; justify-content: space-between; align-items: center; gap: 9px; margin-top: 8px; user-select: none;
+  }
+  .touch-pad {
+    flex: 0 0 auto; width: clamp(85px, 27vw, 128px); aspect-ratio: 1; touch-action: none;
+    border: 1px solid #69867d; border-radius: 50%; position: relative; background: #17292ff2;
+    box-shadow: inset 0 0 0 7px #1e363c; color: var(--muted);
+  }
+  .touch-pad i {
+    display: grid; place-items: center; position: absolute; width: 43%; aspect-ratio: 1; left: 28.5%; top: 28.5%;
+    transform: translate(var(--stick-x, 0), var(--stick-y, 0)); border-radius: 50%;
+    background: #314b47; border: 1px solid #8db79f; pointer-events: none;
+    color: var(--paper); font: normal 700 .7rem var(--mono);
+  }
+  .touch-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; width: min(62%, 292px); }
+  .touch-actions .touch-button { width: 100%; background: #203239f5; }
+  .touch-actions .touch-primary { background: #34614ff5; border-color: #99c9b2; color: #fbfff3; touch-action: none; }
+  .touch-actions .touch-primary[data-held="true"], .touch-actions .touch-button:active { background: #477b66; }
+  .touch-actions .touch-button[data-pointed="true"] { outline: 2px solid var(--amber); outline-offset: -2px; }
+  @media (orientation: landscape) and (max-height: 545px) {
+    #game[data-input="phone"] { width: min(100%, max(360px, calc((100dvh - 126px) * 1.62))); padding-block: 4px; }
+    #game[data-input="phone"] .top { margin-bottom: 4px; }
+    #game[data-input="phone"] .touch-deck:not([hidden]) {
+      position: fixed; bottom: max(8px, env(safe-area-inset-bottom)); left: max(8px, env(safe-area-inset-left));
+      right: max(8px, env(safe-area-inset-right)); z-index: 2; pointer-events: none; margin: 0;
+    }
+    .touch-pad, .touch-actions { pointer-events: auto; }
+    .touch-pad { width: clamp(80px, 17vw, 112px); }
+    .touch-actions { width: clamp(120px, 23vw, 190px); }
+    .touch-actions .touch-button { font-size: .75rem; padding-inline: 3px; }
+  }
   .stage { position: relative; isolation: isolate; border: 1px solid var(--edge); box-shadow: 0 18px 55px #0007; background: #101721; overflow: hidden; }
   #yard { filter: brightness(var(--yard-light, 1)); width: 100%; height: auto; display: block; image-rendering: pixelated; }
   .map-frame { position: relative; }
@@ -78,7 +141,7 @@
   .guide-box h2 { font-size: 1.1rem; margin: 3px 0 6px; }
   .guide-keys { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--mint); font-size: .875rem; margin-top: 8px; }
   .slot[data-pointed="true"] { outline: 2px solid var(--amber); outline-offset: -2px; }
-  .slot[data-pointed="true"]::before { content: "↓"; color: var(--amber); padding-right: 6px; font-weight: bold; }
+  .slot[data-pointed="true"]::before { content: "â†“"; color: var(--amber); padding-right: 6px; font-weight: bold; }
   .cutscene[data-scene="briefing"] { background: linear-gradient(0deg, #251819 15%, #5c302c7a); }
   .cutscene[data-scene="epilogue"] { background: linear-gradient(0deg, #281b18 12%, #7842336e); }
   #menu[data-screen="cosmetics"] { justify-items: start; padding-left: clamp(14px, 8vw, 90px); }
@@ -191,11 +254,20 @@
 <body>
 <div class="opening" id="opening" role="region" aria-label="Opening credits" hidden>
   <p class="opening-card" id="opening-card" aria-live="polite"></p>
-  <span class="opening-skip"><kbd>Enter</kbd> Skip</span>
+  <button type="button" class="opening-skip touch-button" id="skip-opening">Skip intro</button>
 </div>
+<section class="opening device-picker" id="device-picker" aria-labelledby="device-title" hidden>
+  <div class="device-panel">
+    <h2 id="device-title">How are you playing?</h2>
+    <div class="device-options">
+      <button type="button" class="device-button" id="device-laptop">Laptop<small>Keyboard controls</small></button>
+      <button type="button" class="device-button" id="device-phone">Phone<small>Touch controls</small></button>
+    </div>
+  </div>
+</section>
 <main id="game">
   <header class="top">
-    <div class="brand"><span class="brand-mark" aria-hidden="true">✦</span><h1>Night Shift Defense</h1></div>
+    <div class="brand"><button type="button" class="touch-button touch-only phone-pause" id="phone-pause" aria-label="Pause and settings">âš™</button><span class="brand-mark" aria-hidden="true">âœ¦</span><h1>Night Shift Defense</h1></div>
     <span class="tag">LAMPLIGHT DEPOT</span>
   </header>
   <div class="stage" id="stage">
@@ -219,14 +291,14 @@
           <span id="boss-status">The Night Foreman</span>
           <progress id="boss-health" aria-label="Night Foreman health" max="100" value="100"></progress>
         </div>
-        <p class="armor-note" id="armor-note" hidden>Turret resistance · 20%</p>
+        <p class="armor-note" id="armor-note" hidden>Turret resistance Â· 20%</p>
       </div>
       <div class="objective" id="objective" hidden></div>
       <div class="escape-lights" id="escape-lights" aria-hidden="true" hidden></div>
       <div class="escape-count" id="escape-count" role="timer" aria-label="Seconds to evacuate" hidden>
         <span>EVACUATE</span><b id="escape-seconds"></b>
       </div>
-      <span class="guide-target" id="guide-target" aria-hidden="true" hidden>▼</span>
+      <span class="guide-target" id="guide-target" aria-hidden="true" hidden>â–¼</span>
     </div>
     <div class="overlay" id="menu" hidden>
       <section class="panel">
@@ -236,7 +308,7 @@
         <p id="menu-copy"></p>
         <div class="menu-list" id="menu-list" role="listbox" aria-label="Menu options"></div>
         <div class="menu-note" id="menu-note" role="status"></div>
-        <div class="menu-footer"><span><kbd>↑</kbd> <kbd>↓</kbd> Select</span><span><kbd>Enter</kbd> Confirm</span><span id="menu-back"><kbd>Esc</kbd> Back</span><span id="menu-source"><kbd>C</kbd> Save HTML</span></div>
+        <div class="menu-footer keyboard-only"><span><kbd>â†‘</kbd> <kbd>â†“</kbd> Select</span><span><kbd>Enter</kbd> Confirm</span><span id="menu-back"><kbd>Esc</kbd> Back</span></div>
       </section>
     </div>
     <div class="overlay" id="veil" hidden>
@@ -244,7 +316,7 @@
         <div class="label" id="dialog-label"></div>
         <h2 id="dialog-title"></h2>
         <p id="dialog-copy"></p>
-        <div class="prompt"><kbd>Enter</kbd> <span id="dialog-action"></span></div>
+        <div class="prompt"><span class="keyboard-only"><kbd>Enter</kbd> <span id="dialog-action"></span></span><button type="button" class="touch-button touch-only phone-prompt" id="phone-dialog"></button> <button type="button" class="touch-button touch-only" id="phone-game-over-exit" hidden>Title screen</button></div>
       </section>
     </div>
     <div class="overlay" id="mutation" hidden>
@@ -264,17 +336,28 @@
           <div class="label" id="speaker"></div>
           <p id="subtitle"></p>
           <p id="scene-note" hidden></p>
-          <div class="prompt"><kbd>Enter</kbd> <span id="scene-action">Next</span></div>
+          <div class="prompt"><span class="keyboard-only"><kbd>Enter</kbd> <span id="scene-action">Next</span></span><button type="button" class="touch-button touch-only phone-prompt" id="phone-scene">Next</button></div>
         </div>
       </div>
     </div>
   </div>
   <div class="tray" id="rack" aria-label="Quick inventory" hidden></div>
+  <div class="touch-deck touch-only" id="touch-deck" hidden>
+    <div class="touch-pad" id="touch-pad" role="img" aria-label="Drag in any direction to move"><i>MOVE</i></div>
+    <div class="touch-actions">
+      <button type="button" class="touch-button touch-primary" id="phone-primary">Fire</button>
+      <button type="button" class="touch-button" id="phone-interact">Interact</button>
+      <button type="button" class="touch-button" id="phone-build">Turrets</button>
+      <button type="button" class="touch-button" id="phone-upgrade">Upgrade</button>
+      <button type="button" class="touch-button" id="phone-kit">Repair</button>
+      <button type="button" class="touch-button" id="phone-bell">Ring bell</button>
+    </div>
+  </div>
   <section class="guide-box" id="guide" aria-label="Controls walkthrough" hidden>
     <p class="label" id="guide-label"></p>
     <h2 id="guide-title"></h2>
     <p id="guide-copy" aria-live="polite"></p>
-    <div class="guide-keys"><span><kbd>Enter</kbd> <span id="guide-next">Next</span></span><span><kbd>Esc</kbd> Skip</span></div>
+    <div class="guide-keys"><span class="keyboard-only"><kbd>Enter</kbd> <span id="guide-next">Next</span></span><span class="keyboard-only"><kbd>Esc</kbd> Skip</span><button type="button" class="touch-button touch-only" id="phone-guide-next">Next</button><button type="button" class="touch-button touch-only" id="phone-guide-skip">Skip</button></div>
   </section>
   <div class="foot">
     <span id="radio"></span>
@@ -348,55 +431,55 @@
       dawn: "The first group retreats. Rook finds a time card with four names and no clock-out marks." },
     { title: "Two Ways In", seconds: 90, gates: [0, 1, 2], mix: ["drip", "bat", "bin", "bat", "drip", "bin"],
       prep: "The roof vent and loading alley are open now. Aim along the roof route, then help your turrets with the armored Binbacks.",
-      dawn: "A broken transmitter crackles: four survivors. Whatever runs the lift still won’t accept the command from above." },
+      dawn: "A broken transmitter crackles: four survivors. Whatever runs the lift still wonâ€™t accept the command from above." },
     { title: "The Night Foreman", seconds: 90, gates: [0, 1, 2, 3], mix: ["bin", "bat", "drip", "wisp", "bin", "drip", "bat", "wisp"],
-      prep: "Watch the lift. Stay outside the Foreman’s warning ring, then fire at his open clock. I left emergency engine kits in your pouch." }
+      prep: "Watch the lift. Stay outside the Foremanâ€™s warning ring, then fire at his open clock. I left emergency engine kits in your pouch." }
   ];
   const intro = [
-    ["mina", "Mina · Dispatch", "Rook, freeze. A drain cover just went past the security camera. Welcome to Lamplight, officer. I’m Mina. I was hoping to get through your security induction before the drain cover."],
+    ["mina", "Mina Â· Dispatch", "Rook, freeze. A drain cover just went past the security camera. Welcome to Lamplight, officer. Iâ€™m Mina. I was hoping to get through your security induction before the drain cover."],
     ["rook", "Rook", "It bounced off my lunchbox. Please tell me the job listing meant a quiet security shift. I wore a suit."],
-    ["mina", "Mina · Dispatch", "That badge gives you access to the yard. If the Dawn Engine goes dark, the whole town goes with it. Buy your gear before the bell and hold the yard until sunrise."],
+    ["mina", "Mina Â· Dispatch", "That badge gives you access to the yard. If the Dawn Engine goes dark, the whole town goes with it. Buy your gear before the bell and hold the yard until sunrise."],
     ["drip", "Something in the drain", "BLORP. [It spits out a badge stamped LOWER CREW, then tries to eat its own reflection.]"],
     ["rook", "Rook", "It has a badge. Does it get hazard pay?"],
-    ["mina", "Mina · Dispatch", "Let me show you the yard before it asks about dental."]
+    ["mina", "Mina Â· Dispatch", "Let me show you the yard before it asks about dental."]
   ];
   const briefings = {
     2: [
-      ["rook", "Rook", "This time card says four people punched in. The last mark is forty years old. The foreman’s name has been scratched off."],
-      ["mina", "Mina · Dispatch", "Log it in the security file. Something’s opening the other gates. Get ready for a second wave."]
+      ["rook", "Rook", "This time card says four people punched in. The last mark is forty years old. The foremanâ€™s name has been scratched off."],
+      ["mina", "Mina Â· Dispatch", "Log it in the security file. Somethingâ€™s opening the other gates. Get ready for a second wave."]
     ],
     3: [
       ["foreman", "The Night Foreman", "SECURITY. OPEN THE CAGE. CREW STILL BELOW."],
       ["rook", "Rook", "I need the lift keys and someone at dispatch. Smashing the engine wrecks both plans."],
-      ["mina", "Mina · Dispatch", "He can’t hear you through that helmet. Keep the engine lit, then we’ll figure out how to open the lift."]
+      ["mina", "Mina Â· Dispatch", "He canâ€™t hear you through that helmet. Keep the engine lit, then weâ€™ll figure out how to open the lift."]
     ]
   };
   const rescue = [
-    ["rook", "Rook", "Sun’s up. Sending the charge to the lift… There! Four headlamps. I see four coming up."],
+    ["rook", "Rook", "Sunâ€™s up. Sending the charge to the liftâ€¦ There! Four headlamps. I see four coming up."],
     ["miner", "Tunnel miner", "Is that daylight? We passed the time guessing which day of the week it was. We were very sure about Tuesday."],
-    ["rook", "Rook", "It’s Wednesday. Welcome back."],
+    ["rook", "Rook", "Itâ€™s Wednesday. Welcome back."],
     ["foreman", "The Night Foreman", "LOWER CREW. ALL ACCOUNTED FOR. CLOCKING OUT."],
-    ["mina", "Mina · Dispatch", "He punched out. The whole crew is topside. I made coffee. How many cups?"],
-    ["rook", "Rook", "Six cups and the overtime calculator. I’d put fresh batteries in it."],
-    ["miner", "Tunnel miner", "I can remember the bell and the lift. There’s nothing before that. My own name is missing. All four of us are missing the same years."]
+    ["mina", "Mina Â· Dispatch", "He punched out. The whole crew is topside. I made coffee. How many cups?"],
+    ["rook", "Rook", "Six cups and the overtime calculator. Iâ€™d put fresh batteries in it."],
+    ["miner", "Tunnel miner", "I can remember the bell and the lift. Thereâ€™s nothing before that. My own name is missing. All four of us are missing the same years."]
   ];
   const chapterScenes = {
     2: [
-      ["rook", "Rook", "Eli recognised his lunch tin, but not his own name. All four blanked out at the same time. I’m taking the lift back down before anyone has a chance to wipe the record."],
-      ["mina", "Mina · Dispatch", "’Definitely Plumbing’ just lit up on the lift panel. It’s going down without your key. Rook, grab the brake."],
-      ["rook", "Rook", "It skipped twelve. Something’s climbing up the cable. Tell the day shift I’ll be late with the handover."]
+      ["rook", "Rook", "Eli recognised his lunch tin, but not his own name. All four blanked out at the same time. Iâ€™m taking the lift back down before anyone has a chance to wipe the record."],
+      ["mina", "Mina Â· Dispatch", "â€™Definitely Plumbingâ€™ just lit up on the lift panel. Itâ€™s going down without your key. Rook, grab the brake."],
+      ["rook", "Rook", "It skipped twelve. Somethingâ€™s climbing up the cable. Tell the day shift Iâ€™ll be late with the handover."]
     ],
     3: [
-      ["mina", "Mina · Dispatch", "The recorder names Dr. Vale. He ran a memory experiment on the crew and sealed them in to hide it. Now his machine is releasing monsters that chew into the Earth’s core."],
-      ["vale", "Dr. Vale · Lab intercom", "I prefer ‘accelerated geological research.’ I would be happy to explain the difference after you leave."],
-      ["rook", "Rook", "Save it for the police. Mina, call them to the east gate. I’ll pull the feeds, break the release machine and bring Vale up."]
+      ["mina", "Mina Â· Dispatch", "The recorder names Dr. Vale. He ran a memory experiment on the crew and sealed them in to hide it. Now his machine is releasing monsters that chew into the Earthâ€™s core."],
+      ["vale", "Dr. Vale Â· Lab intercom", "I prefer â€˜accelerated geological research.â€™ I would be happy to explain the difference after you leave."],
+      ["rook", "Rook", "Save it for the police. Mina, call them to the east gate. Iâ€™ll pull the feeds, break the release machine and bring Vale up."]
     ]
   };
   const endingScenes = [
-    ["officer", "Officer Park", "Dr. Vale is in custody. We’ve sealed the lab entrance and taken the recorder into evidence. The core readings are already settling."],
-    ["miner", "Tunnel miner", "My name’s Eli. It’s on the recording. I remembered it halfway through my coffee."],
+    ["officer", "Officer Park", "Dr. Vale is in custody. Weâ€™ve sealed the lab entrance and taken the recorder into evidence. The core readings are already settling."],
+    ["miner", "Tunnel miner", "My nameâ€™s Eli. Itâ€™s on the recording. I remembered it halfway through my coffee."],
     ["rook", "Rook", "Welcome back, Eli. If you remember who borrowed my wrench, that can wait until tomorrow."],
-    ["mina", "Mina · Dispatch", "Tomorrow’s shift is cancelled. I wrote ‘Earth still here’ on the work order and nobody knew how to dispute it."]
+    ["mina", "Mina Â· Dispatch", "Tomorrowâ€™s shift is cancelled. I wrote â€˜Earth still hereâ€™ on the work order and nobody knew how to dispute it."]
   ];
   const missions = {
     3: {
@@ -419,9 +502,9 @@
   const sectors = {
     1: [
       { title: "Dispatch in the Dark", debrief: [
-        ["mina", "Mina · Dispatch", "The Foreman’s down and the Engine is still lit. The lift never came up. It says the shaft’s sealed for ‘administrative reasons.’ Since when does paperwork need a steel door?"],
-        ["rook", "Rook", "I’ll check the dispatch boards. My badge says security, and so far I’ve mostly secured a vending machine."],
-        ["miner", "Broken transmission", "Four of us. The siren stopped but the door didn’t open. If you can hear this, please knock twice."]
+        ["mina", "Mina Â· Dispatch", "The Foremanâ€™s down and the Engine is still lit. The lift never came up. It says the shaftâ€™s sealed for â€˜administrative reasons.â€™ Since when does paperwork need a steel door?"],
+        ["rook", "Rook", "Iâ€™ll check the dispatch boards. My badge says security, and so far Iâ€™ve mostly secured a vending machine."],
+        ["miner", "Broken transmission", "Four of us. The siren stopped but the door didnâ€™t open. If you can hear this, please knock twice."]
       ], orders: [
         ["survey", "Find the call", ["Check the dispatch switchboard", "Trace the ringing line to the yard booth", "Match the line to the four-person crew"]],
         ["hold", "Get a signal through", ["Reboot the signal repeater", "Protect the repeater during the reply", "Record the two knocks"]],
@@ -429,34 +512,34 @@
       ]},
       { title: "The Borrowed Key", debrief: [
         ["rook", "Rook", "The lock wants a maintenance key issued in 1986. Do we have a drawer for those?"],
-        ["mina", "Mina · Dispatch", "We have a drawer for keys and a drawer for keys someone has given up on. Try the second one."],
-        ["rook", "Rook", "Someone scratched Vale Research into the last return slip. I’ll follow it along the yard."]
+        ["mina", "Mina Â· Dispatch", "We have a drawer for keys and a drawer for keys someone has given up on. Try the second one."],
+        ["rook", "Rook", "Someone scratched Vale Research into the last return slip. Iâ€™ll follow it along the yard."]
       ], orders: [
         ["survey", "Follow the return slips", ["Read the cabinet sign-out", "Recover the yard return slip", "Match the key number at the locker"]],
         ["escort", "Guide the yard mechanic", ["Find Leda by the tool shed", "Bring Leda to the locked key safe", "Escort her to the service door"]],
-        ["hold", "Cut the seized latch", ["Start Leda’s cutting rig", "Protect it while the latch cools", "Collect the rescue key"]]
+        ["hold", "Cut the seized latch", ["Start Ledaâ€™s cutting rig", "Protect it while the latch cools", "Collect the rescue key"]]
       ]},
       { title: "The Other Side of Town", debrief: [
-        ["mina", "Mina · Dispatch", "The rescue key fits, but the lift has no backup power. The old flood pumps still have their own line."],
-        ["rook", "Rook", "That’s what I like about this town. Every problem has a second problem with a separate utility bill."],
-        ["mina", "Mina · Dispatch", "Follow the pipe past the service road. You can borrow the line without flooding Main Street if you get the valves in order."]
+        ["mina", "Mina Â· Dispatch", "The rescue key fits, but the lift has no backup power. The old flood pumps still have their own line."],
+        ["rook", "Rook", "Thatâ€™s what I like about this town. Every problem has a second problem with a separate utility bill."],
+        ["mina", "Mina Â· Dispatch", "Follow the pipe past the service road. You can borrow the line without flooding Main Street if you get the valves in order."]
       ], orders: [
         ["relay", "Route the backup feed", ["Tag the pump junction", "Carry the jumper to the auxiliary box", "Close the depot-side breaker"]],
         ["hold", "Balance the water pressure", ["Start the bypass pump", "Guard its pressure test", "Log the green reading"]],
         ["survey", "Check the service road", ["Inspect the crossing signal", "Check the floodgate footing", "Call in a clear access route"]]
       ]},
       { title: "Four Names on the Board", debrief: [
-        ["mina", "Mina · Dispatch", "The shift ledger has four clock-ins and no clock-outs. Someone covered the names with white tape."],
-        ["rook", "Rook", "I can still see the ink under it. I’ll copy it before anyone puts fresh tape on."],
+        ["mina", "Mina Â· Dispatch", "The shift ledger has four clock-ins and no clock-outs. Someone covered the names with white tape."],
+        ["rook", "Rook", "I can still see the ink under it. Iâ€™ll copy it before anyone puts fresh tape on."],
         ["miner", "Voice from the shaft", "You keep saying our names. I think one is mine. I wish I could tell you which."]
       ], orders: [
-        ["survey", "Reconstruct the shift", ["Read the faded crew roster", "Compare the meal chits in the break area", "Copy the foreman’s handwritten addendum"]],
+        ["survey", "Reconstruct the shift", ["Read the faded crew roster", "Compare the meal chits in the break area", "Copy the foremanâ€™s handwritten addendum"]],
         ["escort", "Walk the medic through", ["Meet the medic at the checkpoint", "Guide the medic around the drainage trench", "Reach the triage lights"]],
         ["relay", "Send the missing-person report", ["Collect the surviving time cards", "Relay the names at dispatch", "Authorize a four-person rescue"]]
       ]},
       { title: "Raise the Cage", debrief: [
-        ["rook", "Rook", "One last test. If we get it wrong, we’ve built a very expensive way to ring the bell again."],
-        ["mina", "Mina · Dispatch", "Then let’s get it right. Four on the extraction roster. Backup line live. Start the cage down."]
+        ["rook", "Rook", "One last test. If we get it wrong, weâ€™ve built a very expensive way to ring the bell again."],
+        ["mina", "Mina Â· Dispatch", "Then letâ€™s get it right. Four on the extraction roster. Backup line live. Start the cage down."]
       ], orders: [
         ["hold", "Load-test the rescue cage", ["Start the empty cage trial", "Cover the winch during its brake test", "Clear the red warning lamp"]],
         ["relay", "Set the cage landing", ["Release the upper safety catch", "Send the landing code to the lower station", "Transfer power to the rescue circuit"]],
@@ -466,33 +549,33 @@
     2: [
       { title: "The Cage Goes Down", debrief: [
         ["rook", "Rook", "Mina, the lift just skipped floor twelve. Something yanked on the cable from below."],
-        ["mina", "Mina · Dispatch", "I saw the counter jump. Get off at the maintenance shelf. There’s a recording down there labelled ‘play if we forget.’"],
-        ["rook", "Rook", "Listen to this. The voice starts with my badge number. I haven’t said it out loud yet."]
+        ["mina", "Mina Â· Dispatch", "I saw the counter jump. Get off at the maintenance shelf. Thereâ€™s a recording down there labelled â€˜play if we forget.â€™"],
+        ["rook", "Rook", "Listen to this. The voice starts with my badge number. I havenâ€™t said it out loud yet."]
       ], orders: [
         ["hold", "Stop the runaway cage", ["Set the emergency brake", "Hold the landing while the cage settles", "Walk the cable back onto its guide"]],
         ["survey", "Recover the warning tape", ["Inspect the scratched badge numbers", "Recover the crew recorder", "Play its backup track at the listening post"]],
         ["relay", "Get the tape to the surface", ["Set the first repeater", "Carry the recorder to the next relay", "Verify Mina received the full message"]]
       ]},
       { title: "The Missing Shift", debrief: [
-        ["miner", "Eli · Archived tape", "If we wake up and don’t know each other, we’re Eli, Joan, Suresh and Bev. The one with the red lunch tin owes the others two biscuits."],
-        ["mina", "Mina · Dispatch", "This isn’t a cave-in record. It’s a human trial. Vale sent them back underground after the test failed."],
-        ["rook", "Rook", "Get a second copy somewhere he can’t reach."]
+        ["miner", "Eli Â· Archived tape", "If we wake up and donâ€™t know each other, weâ€™re Eli, Joan, Suresh and Bev. The one with the red lunch tin owes the others two biscuits."],
+        ["mina", "Mina Â· Dispatch", "This isnâ€™t a cave-in record. Itâ€™s a human trial. Vale sent them back underground after the test failed."],
+        ["rook", "Rook", "Get a second copy somewhere he canâ€™t reach."]
       ], orders: [
         ["survey", "Find the test record", ["Locate the numbered bunks", "Read the memory trial register", "Find the unsigned stop order"]],
         ["escort", "Recover the damaged records cart", ["Unclip the cart from the infirmary rail", "Guide it past the collapsed alcove", "Bring its tapes to the playback room"]],
         ["relay", "Preserve the evidence", ["Copy the trial tapes", "Take the originals to the shielded cabinet", "Transmit the stop order to Mina"]]
       ]},
       { title: "Below the Survey Line", debrief: [
-        ["rook", "Rook", "I can see orange light through the floor. Please tell me it’s a maintenance lamp the size of a bus."],
-        ["mina", "Mina · Dispatch", "That’s the top of a core fissure. Those things are feeding on it. The bigger the fissure gets, the farther the quakes spread."]
+        ["rook", "Rook", "I can see orange light through the floor. Please tell me itâ€™s a maintenance lamp the size of a bus."],
+        ["mina", "Mina Â· Dispatch", "Thatâ€™s the top of a core fissure. Those things are feeding on it. The bigger the fissure gets, the farther the quakes spread."]
       ], orders: [
         ["survey", "Map the ruptures", ["Read the first tremor gauge", "Scan the hot fissure from the far side", "Match the tremors to the release pulses"]],
         ["hold", "Run a core sample", ["Start the remote probe", "Cover the probe through its sweep", "Retrieve the specimen reading"]],
         ["relay", "Save the core measurements", ["Plot the three feeding sites", "Carry the plot to the cold relay", "Send the quakes report to the surface"]]
       ]},
       { title: "The Transfer Route", debrief: [
-        ["mina", "Mina · Dispatch", "The oldest cages were sent to a lab built under the municipal survey office. Somebody crossed out the cost of the lift and called it ‘stationery.’"],
-        ["rook", "Rook", "I’ll follow the empty cages. Anything still moving can keep moving. All I need is the route and the entry code."]
+        ["mina", "Mina Â· Dispatch", "The oldest cages were sent to a lab built under the municipal survey office. Somebody crossed out the cost of the lift and called it â€˜stationery.â€™"],
+        ["rook", "Rook", "Iâ€™ll follow the empty cages. Anything still moving can keep moving. All I need is the route and the entry code."]
       ], orders: [
         ["survey", "Follow the old cage route", ["Inspect the cable rail", "Read the transfer tags", "Copy the laboratory access code"]],
         ["escort", "Move the abandoned survey trolley", ["Free the trolley from the cage spur", "Guide it past the specimen siding", "Dock at the control bridge"]],
@@ -500,7 +583,7 @@
       ]},
       { title: "The Lift Under the Lift", debrief: [
         ["rook", "Rook", "This door says Plumbing on the outside and Biosecurity on the inside."],
-        ["mina", "Mina · Dispatch", "Bring the three pieces of evidence to the lock. The recorder, the core scan and the code. Once it opens, run for the lift."]
+        ["mina", "Mina Â· Dispatch", "Bring the three pieces of evidence to the lock. The recorder, the core scan and the code. Once it opens, run for the lift."]
       ], orders: [
         ["relay", "Open the sealed access", ["Load the crew recorder", "Load the core scan", "Enter the laboratory access code"]],
         ["hold", "Spool up the lower lift", ["Start the service motor", "Guard the slow cable wind", "Release the lower gate"]],
@@ -509,60 +592,68 @@
     ],
     3: [
       { title: "Welcome to Vale Research", debrief: [
-        ["vale", "Dr. Vale · Intercom", "Please complete the visitor form. For purpose of visit, choose the option marked ‘none of your business.’"],
+        ["vale", "Dr. Vale Â· Intercom", "Please complete the visitor form. For purpose of visit, choose the option marked â€˜none of your business.â€™"],
         ["rook", "Rook", "I brought your missing crew report. Where do I put that?"],
-        ["mina", "Mina · Dispatch", "Three security checkpoints before you reach the lab proper. Get us a way in and a way back out."]
+        ["mina", "Mina Â· Dispatch", "Three security checkpoints before you reach the lab proper. Get us a way in and a way back out."]
       ], orders: [
         ["survey", "Find a safe entry", ["Scan the visitor board", "Check the lab floor plan", "Locate the emergency exit circuit"]],
         ["relay", "Spoof the visitor pass", ["Collect the blank access card", "Validate it at the service reader", "Send the floor plan to Officer Park"]],
         ["hold", "Open the first security door", ["Start the door release", "Cover the reader during its reset", "Confirm the breach at the inside panel"]]
       ]},
       { title: "Specimen Hall", debrief: [
-        ["rook", "Rook", "The cages say Core Borer, Splice, and ‘Kevin, bites.’"],
-        ["vale", "Dr. Vale · Intercom", "Kevin was here when I rented the place."],
-        ["mina", "Mina · Dispatch", "Move the empty carriers. Then we can get at the feed conduits beneath them."]
+        ["rook", "Rook", "The cages say Core Borer, Splice, and â€˜Kevin, bites.â€™"],
+        ["vale", "Dr. Vale Â· Intercom", "Kevin was here when I rented the place."],
+        ["mina", "Mina Â· Dispatch", "Move the empty carriers. Then we can get at the feed conduits beneath them."]
       ], orders: [
         ["survey", "Identify the release line", ["Check the cage inventory", "Read the transport shutter logs", "Mark the conduit that leads to the machine"]],
         ["escort", "Move the specimen carrier", ["Release the empty carrier", "Guide it along the loading track", "Park it clear of the maintenance hatch"]],
         ["hold", "Vent the carrier bay", ["Open the pressure manifold", "Suppress the escape hatches during venting", "Lock the service hatch open"]]
       ]},
       { title: "The Second Set of Books", debrief: [
-        ["mina", "Mina · Dispatch", "Officer Park is on the service road. She needs proof that Vale ordered the crew locked in."],
-        ["rook", "Rook", "There are two ledgers. One says condemned; one says ‘still four in the shaft.’ I’m taking both."],
-        ["vale", "Dr. Vale · Intercom", "Those are working notes."]
+        ["mina", "Mina Â· Dispatch", "Officer Park is on the service road. She needs proof that Vale ordered the crew locked in."],
+        ["rook", "Rook", "There are two ledgers. One says condemned; one says â€˜still four in the shaft.â€™ Iâ€™m taking both."],
+        ["vale", "Dr. Vale Â· Intercom", "Those are working notes."]
       ], orders: [
-        ["survey", "Find the sealed ledger", ["Open the archive index", "Locate the unedited trial ledger", "Read Vale’s lockout authorization"]],
+        ["survey", "Find the sealed ledger", ["Open the archive index", "Locate the unedited trial ledger", "Read Valeâ€™s lockout authorization"]],
         ["relay", "Send the evidence to Park", ["Photograph the signed order", "Upload the crew trial logs", "Confirm the upload at the evidence terminal"]],
-        ["escort", "Get the originals to the handoff", ["Pack the original ledger", "Carry it past the server aisle", "Place it in Park’s evidence chute"]]
+        ["escort", "Get the originals to the handoff", ["Pack the original ledger", "Carry it past the server aisle", "Place it in Parkâ€™s evidence chute"]]
       ]},
       { title: "Cold Start", debrief: [
-        ["mina", "Mina · Dispatch", "The machine has two independent power feeds and a pressure loop on top of that."],
-        ["rook", "Rook", "He built everything twice except the exit. Let’s make sure the one he did build works."],
-        ["officer", "Officer Park", "I’ll meet you under the east light. Shut off the monster flow and we’ll take it from there."]
+        ["mina", "Mina Â· Dispatch", "The machine has two independent power feeds and a pressure loop on top of that."],
+        ["rook", "Rook", "He built everything twice except the exit. Letâ€™s make sure the one he did build works."],
+        ["officer", "Officer Park", "Iâ€™ll meet you under the east light. Shut off the monster flow and weâ€™ll take it from there."]
       ], orders: [
         ["survey", "Trace the live hardware", ["Read the west feed chart", "Tag the east feed cable", "Locate the pressure bypass"]],
-        ["relay", "Prepare the emergency exit", ["Find the lift release lever", "Restore power to the lift", "Test Park’s gate from inside"]],
+        ["relay", "Prepare the emergency exit", ["Find the lift release lever", "Restore power to the lift", "Test Parkâ€™s gate from inside"]],
         ["hold", "Purge the pressure loop", ["Start the coolant purge", "Cover the valves during the pressure drop", "Confirm the shield can now be shut off"]]
       ]},
       { title: "The Release Chamber", debrief: [
-        ["vale", "Dr. Vale · Intercom", "You are approaching machinery that took me thirty years to build."],
+        ["vale", "Dr. Vale Â· Intercom", "You are approaching machinery that took me thirty years to build."],
         ["rook", "Rook", "You can write that on your visitor form."],
-        ["mina", "Mina · Dispatch", "Verify the cut-off switches first. Once the machine breaks, the evacuation alarm will start."]
+        ["mina", "Mina Â· Dispatch", "Verify the cut-off switches first. Once the machine breaks, the evacuation alarm will start."]
       ], orders: [
         ["relay", "Authorize the hard shutdown", ["Unlock the west safety isolator", "Unlock the east safety isolator", "Enter the hard shutdown code"]],
         ["hold", "Verify the chamber is clear", ["Start the release track inspection", "Guard the alignment test", "Lock the track before it reopens"]],
-        ["survey", "Check the way out", ["Check the route to Vale’s room", "Check Officer Park’s rendezvous gate", "Test the red emergency lights"]]
+        ["survey", "Check the way out", ["Check the route to Valeâ€™s room", "Check Officer Parkâ€™s rendezvous gate", "Test the red emergency lights"]]
       ]}
     ]
   };
 
   const guideSteps = [
     { aim: "rook", title: "Meet Rook", copy: "Move with WASD or the arrow keys. Try it now. Rook aims in the last direction you move." },
-    { aim: "engine", title: "Keep the engine lit", copy: "The Dawn Engine powers the town. Protect it until sunrise. The top bars show the engine’s health and yours." },
+    { aim: "engine", title: "Keep the engine lit", copy: "The Dawn Engine powers the town. Protect it until sunrise. The top bars show the engineâ€™s health and yours." },
     { aim: "shop", title: "Visit the supply booth", copy: "Press E near the green cross during prep. Buy a turret, then face an empty tile and press Space to place it. Use B to choose another turret you own." },
     { aim: 0, title: "Aim and shoot", copy: "Hold Space during a wave to fire. Press 1 for the Rivet Gun. Press 2 to select or cycle through any upgrade guns you buy." },
     { aim: 2, title: "Use a medkit", copy: "Press 3 or Q to use a medkit. If the engine needs help, press R to use an engine kit from the booth." },
     { aim: "bell", title: "Get ready for the first bell", copy: "Enter starts prep after this walkthrough. During prep, Enter rings the bell early. The mutation wheel spins before enemies arrive. Esc opens the pause menu during play." }
+  ];
+  const phoneGuide = [
+    "Drag your thumb up, down, left, or right on the pad on the left. Try it now. Rook aims in the direction you last moved.",
+    guideSteps[1].copy,
+    "Walk to the green cross during prep and tap Shop. Buy a turret, face an empty tile, and tap Place. Tap Turrets to switch defenses.",
+    "Hold Fire with your right thumb while steering with your left. Tap the first inventory slot for the Rivet Gun, or tap the second to cycle through bought guns.",
+    "Tap the Medkits slot to heal Rook. Tap Engine kit during a wave to patch up the Dawn Engine.",
+    "Tap Start prep after this walkthrough. Ring bell starts the mutation wheel and the wave. Tap the gear in the top left to pause or open Settings."
   ];
   const outfits = [
     { name: "Depot Teal", cost: 0, colors: {} },
@@ -577,14 +668,17 @@
 
   const byId = id => document.getElementById(id);
   const ui = Object.fromEntries([
-    "game", "opening", "opening-card",
+    "game", "opening", "opening-card", "skip-opening", "device-picker", "device-laptop", "device-phone",
     "stage", "yard", "readouts", "night", "phase", "time", "coins", "health", "health-text",
     "rook-health", "rook-text", "radio", "veil", "dialog-label", "dialog-title", "dialog-copy",
     "dialog-action", "rack", "help", "feedback", "cutscene", "portrait", "speaker", "subtitle",
-    "scene-action", "menu", "menu-label", "menu-title", "menu-copy", "menu-list", "menu-note", "menu-back", "menu-source",
+    "scene-action", "menu", "menu-label", "menu-title", "menu-copy", "menu-list", "menu-note", "menu-back",
     "mutation", "wheel", "mutation-label", "mutation-name", "mutation-copy", "boss-meter", "boss-status", "boss-health", "armor-note",
     "guide", "guide-label", "guide-title", "guide-copy", "guide-next", "guide-target", "outfit-preview",
-    "objective", "engine-gauge", "scene-note", "escape-count", "escape-lights", "escape-seconds"
+    "objective", "engine-gauge", "scene-note", "escape-count", "escape-lights", "escape-seconds",
+    "phone-pause", "phone-scene", "phone-dialog", "phone-game-over-exit",
+    "phone-guide-next", "phone-guide-skip", "touch-deck", "touch-pad",
+    "phone-primary", "phone-interact", "phone-build", "phone-upgrade", "phone-kit", "phone-bell"
   ].map(id => [id, byId(id)]));
   const ctx = ui.yard.getContext("2d", { alpha: false });
   ctx.imageSmoothingEnabled = false;
@@ -608,6 +702,10 @@
   let phase = "menu";
   let openingElapsed = null;
   let openingIndex = -1;
+  let inputMode = null;
+  let deviceChoice = window.matchMedia?.("(pointer: coarse)").matches ? "phone" : "laptop";
+  const stick = { pointer: null, x: 0, y: 0, originX: 0, originY: 0 };
+  let firePointer = null;
   let screen = null;
   let menuIndex = 0;
   let menuRows = [];
@@ -707,7 +805,7 @@
       }
       if (run.chapter === 1 && !["intro", "tutorial", "epilogue"].includes(phase)) {
         beginPrep();
-        tell("Earlier shift imported. Continue from this round’s prep.");
+        tell("Earlier shift imported. Continue from this roundâ€™s prep.");
         return;
       }
     }
@@ -729,7 +827,7 @@
     bossCue = false;
     autosave = 0;
     schedule = phase === "wave" ? state.schedule ?? makeSchedule(run.night, run.mutation) : [];
-    ui.radio.textContent = radioText || `Mina · ${stories[run.night - 1].prep}`;
+    ui.radio.textContent = radioText || `Mina Â· ${stories[run.night - 1].prep}`;
     if (["intro", "briefing", "epilogue", "chapter", "sector", "finale"].includes(phase)) showCutscene();
     if (phase === "win") showWin();
     if (phase === "tutorial") showGuide();
@@ -771,10 +869,12 @@
     ui["dialog-title"].textContent = title;
     ui["dialog-copy"].textContent = copy;
     ui["dialog-action"].textContent = action;
+    ui["phone-dialog"].textContent = action;
+    ui["phone-game-over-exit"].hidden = phase !== "over";
   }
 
   function radio(title, copy) {
-    radioText = `${title} · ${copy}`;
+    radioText = `${title} Â· ${copy}`;
     ui.radio.textContent = radioText;
   }
 
@@ -786,7 +886,17 @@
   function finishOpening() {
     openingElapsed = null;
     ui.opening.hidden = true;
+    ui["device-picker"].hidden = false;
+  }
+
+  function chooseDevice(mode) {
+    inputMode = mode;
+    ui.game.dataset.input = mode;
+    ui["device-picker"].hidden = true;
     ui.game.inert = false;
+    held.clear();
+    resumeAudio();
+    renderMenu();
   }
 
   function updateOpening(dt) {
@@ -835,7 +945,7 @@
     const [artName, name, copy] = scenes[scenePage];
     ui.cutscene.hidden = false;
     ui.cutscene.dataset.scene = phase;
-    ui.speaker.textContent = phase === "chapter" ? `Chapter ${run.chapter} · ${name}` : phase === "sector" ? `${sectorDefinition().title} · ${name}` : name;
+    ui.speaker.textContent = phase === "chapter" ? `Chapter ${run.chapter} Â· ${name}` : phase === "sector" ? `${sectorDefinition().title} Â· ${name}` : name;
     ui.subtitle.textContent = copy;
     const note = ui["scene-note"];
     note.hidden = phase !== "chapter" || run.chapter !== 2 || scenePage !== 0 || !run.chapterOnePayout;
@@ -844,6 +954,7 @@
     ui.portrait.dataset.page = scenePage % 2 ? "odd" : "even";
     ui["scene-action"].textContent = scenePage < scenes.length - 1 ? "Next" :
       { intro: "Walkthrough", briefing: "Prep yard", epilogue: "Investigate", chapter: "Enter chapter", sector: "Start assignment", finale: "Campaign complete" }[phase];
+    ui["phone-scene"].textContent = ui["scene-action"].textContent;
     paintPortrait(artName);
   }
 
@@ -869,10 +980,12 @@
     const step = guideSteps[scenePage];
     ui.cutscene.hidden = true;
     ui.guide.hidden = false;
-    ui["guide-label"].textContent = `Yard walkthrough · ${scenePage + 1}/${guideSteps.length}`;
+    ui["guide-label"].textContent = `Yard walkthrough Â· ${scenePage + 1}/${guideSteps.length}`;
     ui["guide-title"].textContent = step.title;
-    ui["guide-copy"].textContent = step.copy;
+    ui["guide-copy"].textContent = inputMode === "phone" ? phoneGuide[scenePage] : step.copy;
     ui["guide-next"].textContent = scenePage === guideSteps.length - 1 ? "Start prep" : "Next";
+    ui["phone-guide-next"].textContent = ui["guide-next"].textContent;
+    ui["phone-bell"].dataset.pointed = String(step.aim === "bell");
     slots.forEach(({ slot }, i) => { slot.dataset.pointed = String(step.aim === i); });
     guidePointer();
   }
@@ -881,12 +994,12 @@
     const aim = guideSteps[scenePage].aim;
     const target = ui["guide-target"];
     const point = { rook, engine: ENGINE, shop: SHOP }[aim];
-    target.hidden = !point && aim !== "bell";
+    target.hidden = !point && (aim !== "bell" || inputMode === "phone");
     if (target.hidden) return;
     const top = aim === "bell";
     const x = top ? 8 : clamp((point.x - camera.x) / VIEW_W * 100, 3, 97);
     const y = top ? 15 : clamp((point.y - camera.y - 10) / VIEW_H * 100, 14, 99);
-    target.textContent = top ? "▲" : "▼";
+    target.textContent = top ? "â–²" : "â–¼";
     target.style.setProperty("--guide-x", x + "%");
     target.style.setProperty("--guide-y", y + "%");
   }
@@ -996,8 +1109,8 @@
     const mutation = mutators[run.mutation];
     const panel = ui.mutation;
     panel.hidden = !!screen;
-    ui["mutation-label"].textContent = `Round ${run.night} · Mutator`;
-    ui["mutation-name"].textContent = revealed ? mutation.name : "Rolling…";
+    ui["mutation-label"].textContent = `Round ${run.night} Â· Mutator`;
+    ui["mutation-name"].textContent = revealed ? mutation.name : "Rollingâ€¦";
     ui["mutation-copy"].textContent = revealed ? mutation.description : "One mutation will affect this wave.";
     if (revealed && panel.dataset.revealed !== "true") {
       sound(535, .24, "triangle", .095, 850);
@@ -1015,7 +1128,7 @@
     enemySerial = 0;
     rook.cooldown = .16;
     const mutation = mutators[run.mutation];
-    radio(`Mina · ${mutation.name}`, mutation.description);
+    radio(`Mina Â· ${mutation.name}`, mutation.description);
     sound(460, .32, "triangle", .15, 285);
     held.delete("Space");
     saveProgress();
@@ -1028,7 +1141,7 @@
   function showDawn() {
     const cleared = run.night - 1;
     const story = stories[cleared - 1];
-    dialog("Round cleared · Hazard pay", `+${dawnPay(cleared)} coins`, story.dawn, `Prep Round ${run.night}`);
+    dialog("Round cleared Â· Hazard pay", `+${dawnPay(cleared)} coins`, story.dawn, `Prep Round ${run.night}`);
   }
 
   function sunrise() {
@@ -1058,7 +1171,7 @@
       return;
     }
     dialog(rook.hp <= 0 ? "Rook down" : "Dawn Engine offline", "Shift lost",
-      "Mina: Rook? The spare flashlight is in the drawer marked ‘Spare Flashlight.’ I know. I was surprised too.\n\nRetry from the start of this night, or press Esc for the title screen.",
+      "Mina: Rook? The spare flashlight is in the drawer marked â€˜Spare Flashlight.â€™ I know. I was surprised too.\n\nRetry from the start of this night, or press Esc for the title screen.",
       "Retry night");
   }
 
@@ -1117,7 +1230,8 @@
   }
 
   function place() {
-    if (selected < 0 || !run.stock[selected]) return tell("Press B to choose a defense, or visit the booth for more.");
+    if (selected < 0 || !run.stock[selected]) return tell(inputMode === "phone" ?
+      "Tap Turrets to choose a defense, or visit the booth for more." : "Press B to choose a defense, or visit the booth for more.");
     const spot = placement();
     const gear = defenses[selected];
     if (!spot.clear) return tell("Find an empty tile away from the engine, shop and gates.");
@@ -1158,8 +1272,8 @@
     const left = held.has("KeyA") || held.has("ArrowLeft");
     const down = held.has("KeyS") || held.has("ArrowDown");
     const up = held.has("KeyW") || held.has("ArrowUp");
-    const x = Number(right) - Number(left);
-    const y = Number(down) - Number(up);
+    const x = Number(right) - Number(left) + stick.x;
+    const y = Number(down) - Number(up) + stick.y;
     rook.moving = !!(x || y);
     rook.stagger = Math.max(0, rook.stagger - dt);
     if (!rook.moving) return;
@@ -1576,7 +1690,7 @@
       if (state.order === 0) state.lift = { x: rook.x, y: rook.y - 12 };
       else if (distance(rook, state.lift) > 40) return tell("Wait for your partner or cargo to catch up.");
     }
-    radio("Rook", steps[state.order] + " · done.");
+    radio("Rook", steps[state.order] + " Â· done.");
     state.order++;
     if (state.order === steps.length) {
       run.coins += 8;
@@ -1630,7 +1744,7 @@
       radio("Dr. Vale", "West feed offline? Please stop touching my research.");
       wakeNest(2, 3);
     } else if (state.stage === 2) {
-      radio("Mina", "Both feeds are out. The shield’s down. Fire at the release machine.");
+      radio("Mina", "Both feeds are out. The shieldâ€™s down. Fire at the release machine.");
       wakeNest(3, 3);
     } else if (state.stage === 4) {
       radio("Dr. Vale", "I surrender. The exit is this way. I strongly recommend taking it.");
@@ -1696,7 +1810,7 @@
       if (rook.x > crack + 8 && rook.x < crack + 57) hurtRook(14);
     }
     rook.cooldown = Math.max(0, rook.cooldown - dt);
-    if (held.has("Space") && !rook.cooldown) fireWeapon();
+    if ((held.has("Space") || firePointer !== null) && !rook.cooldown) fireWeapon();
     updateBullets(dt);
     for (const enemy of enemies) {
       enemy.flash = Math.max(0, enemy.flash - dt);
@@ -1778,7 +1892,7 @@
         spawn(kind, gate);
       }
       rook.cooldown = Math.max(0, rook.cooldown - dt);
-      if (held.has("Space") && rook.cooldown === 0) fireWeapon();
+      if ((held.has("Space") || firePointer !== null) && rook.cooldown === 0) fireWeapon();
       updateBuilds(dt);
       updateBullets(dt);
       updateEnemies(dt);
@@ -2110,7 +2224,7 @@
     if (phase === "prep" && nearShop()) {
       rect("#19332d", x - 20, y - 34, 40, 11);
       ctx.fillStyle = "#c5edc3";
-      ctx.fillText("E SHOP", x, y - 26);
+      ctx.fillText(inputMode === "phone" ? "SHOP" : "E SHOP", x, y - 26);
     }
   }
 
@@ -2332,7 +2446,7 @@
     }
     layer.font = "bold 9px monospace";
     layer.fillStyle = cave ? "#c18d78" : "#92aeb0";
-    layer.fillText(final ? "VALE RESEARCH · RESTRICTED" : sectors[chapter][sector].title.toUpperCase(), 32, 41);
+    layer.fillText(final ? "VALE RESEARCH Â· RESTRICTED" : sectors[chapter][sector].title.toUpperCase(), 32, 41);
     if (cave && sector === 2) layer.fillText("CORE FISSURE", 318, 351);
     if (final) layer.fillText("PRESSURIZED RELEASE CHAMBER", 269, 162);
   }
@@ -2541,12 +2655,20 @@
     const title = document.createElement("div");
     title.className = "slot-head";
     const key = document.createElement("kbd");
+    key.className = "keyboard-only";
     key.textContent = index + 1;
     const text = document.createElement("span");
     text.textContent = name;
     title.append(key, text);
     const detail = document.createElement("small");
-    slot.append(title, detail);
+    const tap = document.createElement("button");
+    tap.type = "button";
+    tap.className = "touch-only touch-slot";
+    tap.setAttribute("aria-label", ["Equip Rivet Gun", "Cycle upgraded guns", "Use a medkit"][index]);
+    tap.addEventListener("click", () => {
+      if (!screen && canPlay()) useInventory(index);
+    });
+    slot.append(title, detail, tap);
     ui.rack.append(slot);
     return { slot, detail, text };
   });
@@ -2565,7 +2687,7 @@
     const available = !activeOrder || orderAvailable();
     const status = [phase, screen, run.night, run.coins, run.health, rook.hp, seconds, selected,
       shop, run.medkits, run.parts, run.weapon, run.hasSpread, run.hasArc, run.stock.join(","),
-      run.chapter, run.sector, state?.stage, state?.assignment, state?.order, state?.finished, prompt, available].join("/");
+      run.chapter, run.sector, state?.stage, state?.assignment, state?.order, state?.finished, prompt, available, inputMode].join("/");
     if (status === lastStatus) return;
     lastStatus = status;
     ui.readouts.hidden = !active;
@@ -2575,19 +2697,19 @@
       const canInteract = available && !(state.finalLab && state.stage === 2);
       const hold = activeOrder && currentAssignment()[0] === "hold" && state.order === 2 && !available;
       ui.objective.textContent = (hold ? "Stay inside the marked perimeter." : objective.objective) +
-        (prompt && canInteract ? " · E" : !available && !hold ? " · Pending" : "");
+        (prompt && canInteract ? inputMode === "phone" ? " Â· Tap Interact" : " Â· E" : !available && !hold ? " Â· Pending" : "");
     }
     ui.rack.hidden = !active || !!screen;
     ui.radio.hidden = !active || !!screen || phase === "tutorial";
-    const buildHint = selected < 0 ? "B · Choose defense" :
-      `Space · Place ${defenses[selected].name} ×${run.stock[selected]}  |  B · Defenses`;
-    ui.help.textContent = !active || screen || phase === "tutorial" ? "" : exploring ?
-      "E · Interact  |  Space · Fire  |  Esc · Menu" : phase === "prep" ?
-      (shop ? "E · Shop  |  B · Defenses  |  Enter · Ring bell" : `${buildHint}  |  Enter · Ring bell`) :
-      `Space · Fire  |  R · Engine kit ×${run.parts}  |  Esc · Menu`;
+    const buildHint = selected < 0 ? "B Â· Choose defense" :
+      `Space Â· Place ${defenses[selected].name} Ã—${run.stock[selected]}  |  B Â· Defenses`;
+    ui.help.textContent = !active || screen || phase === "tutorial" || inputMode === "phone" ? "" : exploring ?
+      "E Â· Interact  |  Space Â· Fire  |  Esc Â· Menu" : phase === "prep" ?
+      (shop ? "E Â· Shop  |  B Â· Defenses  |  Enter Â· Ring bell" : `${buildHint}  |  Enter Â· Ring bell`) :
+      `Space Â· Fire  |  R Â· Engine kit Ã—${run.parts}  |  Esc Â· Menu`;
     ui.night.textContent = exploring ? `CHAPTER ${run.chapter}/3` : `ROUND ${run.night}/3`;
     ui.phase.textContent = exploring ? sectorDefinition().title : phase === "tutorial" ? "GUIDE" : phase === "prep" ? "PREP" : "DEFEND";
-    ui.coins.textContent = `◈ ${run.coins}`;
+    ui.coins.textContent = `â—ˆ ${run.coins}`;
     ui.health.value = run.health;
     ui.health.style.setProperty("--meter", run.health > 35 ? "#a5e3b9" : "#ff9982");
     ui["health-text"].textContent = run.health + "%";
@@ -2603,9 +2725,10 @@
     slots[1].slot.dataset.locked = !run.hasSpread && !run.hasArc;
     slots[1].text.textContent = run.weapon ? weapons[run.weapon].name : run.hasSpread ? weapons[1].name :
       run.hasArc ? weapons[2].name : "Upgrade gun";
-    slots[1].detail.textContent = run.hasSpread && run.hasArc ? "Press 2 to cycle" :
+    slots[1].detail.textContent = run.hasSpread && run.hasArc ? inputMode === "phone" ? "Tap to cycle" : "Press 2 to cycle" :
       run.weapon ? "Equipped" : run.hasSpread || run.hasArc ? "Ready" : "Buy at booth";
-    slots[2].detail.textContent = `×${run.medkits} · Use to heal`;
+    slots[2].detail.textContent = `Ã—${run.medkits} Â· Use to heal`;
+    refreshTouchControls(active);
   }
 
   function refreshAlarm() {
@@ -2633,8 +2756,8 @@
     ui["boss-meter"].hidden = !boss || !!screen;
     if (boss && !screen) {
       ui["boss-health"].value = boss.hp / boss.maxHp * 100;
-      ui["boss-status"].textContent = boss.open ? "The Night Foreman · Clock exposed" :
-        boss.overtime ? "The Night Foreman · Overtime" : "The Night Foreman";
+      ui["boss-status"].textContent = boss.open ? "The Night Foreman Â· Clock exposed" :
+        boss.overtime ? "The Night Foreman Â· Overtime" : "The Night Foreman";
     }
   }
 
@@ -2652,6 +2775,7 @@
     ui.menu.hidden = true;
     ui.stage.dataset.blur = false;
     held.clear();
+    clearTouchInput();
     if (phase === "wheel") updateWheel();
   }
 
@@ -2664,6 +2788,7 @@
     if (phase === "wheel") ui.mutation.hidden = true;
     ui.menu.dataset.screen = name;
     held.clear();
+    clearTouchInput();
     renderMenu();
   }
 
@@ -2690,7 +2815,7 @@
     selected = kind;
     saveProgress();
     renderMenu();
-    menuMessage(`${gear.name} packed. Leave the booth and press Space to place it.`);
+    menuMessage(`${gear.name} packed. Leave the booth and ${inputMode === "phone" ? "tap Place" : "press Space"} to place it.`);
     sound(500, .14, "triangle", .075, 790);
   }
 
@@ -2760,8 +2885,9 @@
   function renderMenu() {
     const saved = profile.active || profile.ending;
     const bank = screen === "bank";
+    const phone = inputMode === "phone";
     const supplyRows = () => supplies.map(item => ({
-      label: item.name, value: `${bank ? item.bank : item.price} coins · ${(bank ? profile : run)[item.key]} held`,
+      label: item.name, value: `${bank ? item.bank : item.price} coins Â· ${(bank ? profile : run)[item.key]} held`,
       action: () => buySupply(item, bank)
     }));
     const back = { label: "Back", action: exitMenu };
@@ -2782,9 +2908,11 @@
         })), back]],
       replace: ["New game", "Replace saved shift?", "Starting a new game replaces the unfinished shift. Your banked coins and shop supplies stay with you.",
         [back, { label: "Start new game", action: () => startNew(pendingDifficulty) }]],
-      bank: ["Between runs", "Depot shop", `${profile.bank} banked coins. Purchases are packed for your next new game.\n${supplies.map(item => item.detail).join(" ")}`,
+      bank: ["Between runs", "Depot shop", `${profile.bank} banked coins. Purchases are packed for your next new game.\n${phone ?
+        "Medkits restore 44 Rook health. Engine kits restore 28 engine health." : supplies.map(item => item.detail).join(" ")}`,
         [...supplyRows(), { label: "Cosmetics", value: outfits[profile.outfit].name, action: () => openScreen("cosmetics", profile.outfit) }, back]],
-      cosmetics: ["Depot shop", "Wardrobe", `${profile.bank} banked coins. Preview an outfit, then press Enter to buy or equip it.`,
+      cosmetics: ["Depot shop", "Wardrobe", `${profile.bank} banked coins. ${phone ?
+        "Tap an outfit to buy or equip it." : "Preview an outfit, then press Enter to buy or equip it."}`,
         [...outfits.map((item, i) => ({ label: item.name,
           value: profile.outfit === i ? "Equipped" : profile.wardrobe.includes(i) ? "Owned" : `${item.cost} coins`,
           action: () => equipOutfit(i) })), back]],
@@ -2796,14 +2924,15 @@
       "field-defenses": ["Supply booth", "Buy defenses", `${run.coins} shift coins. Bought defenses go into your build stock.`,
         [...turretKinds.map(i => {
           const gear = defenses[i];
-          return { label: gear.name, value: run.night < gear.night ? `Round ${gear.night}` : `${gear.cost} coins · ×${run.stock[i]}`,
+          return { label: gear.name, value: run.night < gear.night ? `Round ${gear.night}` : `${gear.cost} coins Â· Ã—${run.stock[i]}`,
             action: () => buyDefense(i) };
         }), back]],
-      build: ["Prep phase", "Choose defense", "Face an open tile and press Space to place the selected defense.",
+      build: ["Prep phase", "Choose defense", phone ? "Face an open tile and tap Place to position your turret." :
+        "Face an open tile and press Space to place the selected defense.",
         [...turretKinds.map(i => ({
-          label: defenses[i].name, value: `×${run.stock[i]}`, action: () => selectDefense(i)
-        })), back]],
-      pause: [`${run.chapter > 1 ? "Chapter " + run.chapter : "Round " + run.night} · ${difficulties[run.difficulty].name}`, "Paused", "The game is paused.",
+          label: defenses[i].name, value: `Ã—${run.stock[i]}`, action: () => selectDefense(i)
+        })), ...(phone ? [{ label: "Cancel placement", action: () => { selected = -1; closeScreen(); } }] : []), back]],
+      pause: [`${run.chapter > 1 ? "Chapter " + run.chapter : "Round " + run.night} Â· ${difficulties[run.difficulty].name}`, "Paused", "The game is paused.",
         [
           { label: "Resume game", action: closeScreen },
           { label: "Settings", action: () => openScreen("settings") },
@@ -2813,11 +2942,13 @@
         ]],
       quit: ["Pause menu", "Return to title?", "Your current shift will be saved. Choose Continue to pick it up again.",
         [back, { label: "Save and quit", action: () => { saveProgress(); showMenu(); } }]],
-      settings: ["Help & settings", "Options", "Use Left and Right to change the selected setting.",
+      settings: ["Help & settings", "Options", phone ? "Tap âˆ’ or + to change a setting." :
+        "Use Left and Right to change the selected setting.",
         [...settingsRows.map(setting => ({ ...setting, value: `${profile.settings[setting.key]}%` })),
           { label: "Controls", action: () => openScreen("controls") }, back]],
-      controls: ["Keyboard controls", "Controls",
-        "WASD / arrows · Move and aim\nSpace · Fire or place a turret\n1 · Rivet Gun   2 · Cycle upgrade guns\n3 / Q · Medkit   R · Engine kit\nE · Shop or interact   B · Choose turret during prep\nBackspace · Cancel placement\nF · Repair engine   U · Upgrade turret during prep\nEnter · Ring bell   Esc · Pause",
+      controls: [phone ? "Touch controls" : "Keyboard controls", "Controls", phone ?
+        "Left drag pad Â· Move and aim\nHold Fire Â· Shoot in your last direction\nTap inventory Â· Equip a gun or use a medkit\nShop / Interact Â· Visit the booth or use a marker\nTurrets / Place / Upgrade Â· Set defenses during prep\nRepair / Engine kit Â· Restore the engine\nRing bell Â· Start the wave\nTop-left gear Â· Pause and settings" :
+        "WASD / arrows Â· Move and aim\nSpace Â· Fire or place a turret\n1 Â· Rivet Gun   2 Â· Cycle upgrade guns\n3 / Q Â· Medkit   R Â· Engine kit\nE Â· Shop or interact   B Â· Choose turret during prep\nBackspace Â· Cancel placement\nF Â· Repair engine   U Â· Upgrade turret during prep\nEnter Â· Ring bell   Esc Â· Pause",
         [back]]
     };
     const [label, title, copy, rows] = views[screen];
@@ -2826,12 +2957,24 @@
     ui["menu-title"].textContent = title;
     ui["menu-copy"].textContent = copy;
     ui["menu-back"].hidden = screen === "title";
-    ui["menu-source"].hidden = screen !== "title";
-    ui["menu-list"].replaceChildren(...rows.map(({ label, value, disabled }, i) => {
-      const row = document.createElement("div");
+    ui["menu-list"].setAttribute("role", phone ? "group" : "listbox");
+    ui["menu-list"].replaceChildren(...rows.map((entry, i) => {
+      const { label, value, disabled } = entry;
+      if (phone && entry.key) return touchSetting(entry);
+      const row = document.createElement(phone ? "button" : "div");
       row.className = "menu-row";
-      row.setAttribute("role", "option");
-      row.setAttribute("aria-selected", String(i === menuIndex));
+      if (phone) {
+        row.type = "button";
+        row.className += " touch-menu-row";
+        row.addEventListener("click", () => {
+          menuIndex = i;
+          resumeAudio();
+          activateMenuRow(entry);
+        });
+      } else {
+        row.setAttribute("role", "option");
+        row.setAttribute("aria-selected", String(i === menuIndex));
+      }
       row.setAttribute("aria-disabled", String(!!disabled));
       const right = document.createElement("span");
       right.className = "menu-value";
@@ -2842,9 +2985,44 @@
     previewOutfit();
   }
 
+  function touchSetting(setting) {
+    const row = document.createElement("div");
+    row.className = "menu-row touch-setting";
+    const controls = document.createElement("span");
+    controls.className = "touch-setting-controls";
+    const value = document.createElement("span");
+    value.className = "menu-value";
+    value.textContent = setting.value;
+    for (const direction of [-1, 1]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "touch-button";
+      button.textContent = direction < 0 ? "âˆ’" : "+";
+      button.setAttribute("aria-label", `${direction < 0 ? "Decrease" : "Increase"} ${setting.label.toLowerCase()}`);
+      button.addEventListener("click", () => adjustSetting(setting, direction));
+      if (direction > 0) controls.append(value);
+      controls.append(button);
+    }
+    row.append(setting.label, controls);
+    return row;
+  }
+
+  function adjustSetting(setting, direction) {
+    profile.settings[setting.key] = clamp(profile.settings[setting.key] + direction * 10, setting.min, 100);
+    applySettings();
+    if (setting.key === "volume") resumeAudio();
+    storeProfile();
+    renderMenu();
+  }
+
+  function activateMenuRow(row) {
+    if (row.disabled) menuMessage("Start a new game to create a save.");
+    else if (row.key) menuMessage("Use Left and Right to change it.");
+    else row.action();
+  }
+
   function menuInput(code) {
     if (code === "Escape" || code === "Backspace") return exitMenu();
-    if (code === "KeyC" && screen === "title") return downloadSource();
     if (["ArrowUp", "KeyW", "ArrowDown", "KeyS"].includes(code)) {
       const direction = code === "ArrowUp" || code === "KeyW" ? -1 : 1;
       menuIndex = (menuIndex + direction + menuRows.length) % menuRows.length;
@@ -2853,22 +3031,12 @@
     }
     const row = menuRows[menuIndex];
     const direction = code === "ArrowLeft" || code === "KeyA" ? -1 : code === "ArrowRight" || code === "KeyD" ? 1 : 0;
-    if (row.key && direction) {
-      profile.settings[row.key] = clamp(profile.settings[row.key] + direction * 10, row.min, 100);
-      applySettings();
-      if (row.key === "volume") resumeAudio();
-      storeProfile();
-      return renderMenu();
-    }
-    if (code === "Enter") {
-      if (row.disabled) menuMessage("Start a new game to create a save.");
-      else if (row.key) menuMessage("Use Left and Right to change it.");
-      else row.action();
-    }
+    if (row.key && direction) return adjustSetting(row, direction);
+    if (code === "Enter") activateMenuRow(row);
   }
 
   function showWin() {
-    dialog("Campaign complete", "Daybreak at Lamplight", "The crew is home, Dr. Vale is in custody, and the Earth’s core has stopped cracking.", "Title screen");
+    dialog("Campaign complete", "Daybreak at Lamplight", "The crew is home, Dr. Vale is in custody, and the Earthâ€™s core has stopped cracking.", "Title screen");
   }
 
   function activate() {
@@ -2928,36 +3096,167 @@
     }
   }
 
-  async function downloadSource() {
-    if (location.protocol === "file:") return tell("You already have the HTML source in this file.");
-    try {
-      const response = await fetch(location.href);
-      if (!response.ok) throw new Error("Source unavailable");
-      const blob = new Blob([await response.text()], { type: "text/html" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "index.html";
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 30000);
-      tell("Saved a copy of index.html.");
-    } catch {
-      tell("Use your browser’s View Page Source command to copy the HTML.");
+  function canPlay() {
+    return phase === "prep" || phase === "wave" || phase === "adventure";
+  }
+
+  function useInventory(index) {
+    if (index === 0) {
+      run.weapon = 0;
+      return;
+    }
+    if (index === 2) return useSupply(supplies[0]);
+    if (!run.hasSpread && !run.hasArc) return tell("Buy an upgrade gun at the booth.");
+    run.weapon = run.hasArc && (!run.hasSpread || run.weapon === 1) ? 2 : 1;
+  }
+
+  function interact() {
+    if (phase === "adventure") return interactAdventure();
+    if (phase === "wave") return tell("The supply booth opens during prep.");
+    if (!nearShop()) return tell("Find the green cross southeast of the engine.");
+    openScreen("field");
+  }
+
+  function chooseTurret() {
+    openScreen("build", Math.max(0, turretKinds.indexOf(selected)));
+  }
+
+  function refreshTouchControls(active) {
+    const phone = inputMode === "phone";
+    const deck = phone && active && !screen;
+    ui["touch-deck"].hidden = !deck;
+    if (!deck) clearTouchInput();
+    ui["phone-pause"].hidden = !phone || !(phase === "menu" || canPlay() || phase === "wheel");
+    if (!deck) return;
+
+    const prep = phase === "prep";
+    const guide = phase === "tutorial";
+    ui["phone-primary"].hidden = guide;
+    ui["phone-primary"].textContent = prep ? "Place" : "Fire";
+    ui["phone-interact"].hidden = !prep && phase !== "adventure";
+    ui["phone-interact"].textContent = prep ? "Shop" : "Interact";
+    ui["phone-build"].hidden = !prep;
+    ui["phone-upgrade"].hidden = !prep;
+    ui["phone-kit"].hidden = !prep && phase !== "wave";
+    ui["phone-kit"].textContent = prep ? "Repair" : `Engine kit Ã—${run.parts}`;
+    ui["phone-bell"].hidden = !prep && !guide;
+  }
+
+  function clearStick() {
+    stick.pointer = null;
+    stick.x = 0;
+    stick.y = 0;
+    ui["touch-pad"].style.setProperty("--stick-x", "0px");
+    ui["touch-pad"].style.setProperty("--stick-y", "0px");
+  }
+
+  function stopTouchFire() {
+    firePointer = null;
+    ui["phone-primary"].dataset.held = "false";
+  }
+
+  function clearTouchInput() {
+    clearStick();
+    stopTouchFire();
+  }
+
+  function bindTouchControls() {
+    ui["skip-opening"].addEventListener("click", finishOpening);
+    ui["device-laptop"].addEventListener("click", () => chooseDevice("laptop"));
+    ui["device-phone"].addEventListener("click", () => chooseDevice("phone"));
+    ui["phone-pause"].addEventListener("click", () => {
+      resumeAudio();
+      if (phase === "menu") {
+        if (screen === "settings") exitMenu();
+        else openScreen("settings");
+      } else if (canPlay() || phase === "wheel") {
+        if (screen === "pause") closeScreen();
+        else openScreen("pause");
+      }
+    });
+    for (const id of ["phone-scene", "phone-dialog", "phone-guide-next"]) {
+      ui[id].addEventListener("click", () => { resumeAudio(); activate(); });
+    }
+    ui["phone-guide-skip"].addEventListener("click", () => { if (phase === "tutorial") beginPrep(); });
+    ui["phone-game-over-exit"].addEventListener("click", () => { if (phase === "over") showMenu(); });
+
+    const prepAction = action => () => {
+      if (inputMode === "phone" && phase === "prep" && !screen) action();
+    };
+    ui["phone-interact"].addEventListener("click", () => { if (!screen && canPlay()) interact(); });
+    ui["phone-build"].addEventListener("click", prepAction(chooseTurret));
+    ui["phone-upgrade"].addEventListener("click", prepAction(upgrade));
+    ui["phone-bell"].addEventListener("click", prepAction(startWheel));
+    ui["phone-kit"].addEventListener("click", () => {
+      if (!screen && phase === "prep") repair();
+      if (!screen && phase === "wave") useSupply(supplies[1]);
+    });
+
+    const pad = ui["touch-pad"];
+    pad.addEventListener("pointerdown", event => {
+      if (inputMode !== "phone" || screen || (!canPlay() && phase !== "tutorial") ||
+          stick.pointer !== null || event.button !== 0) return;
+      event.preventDefault();
+      stick.pointer = event.pointerId;
+      stick.originX = event.clientX;
+      stick.originY = event.clientY;
+      pad.setPointerCapture(event.pointerId);
+      resumeAudio();
+    });
+    pad.addEventListener("pointermove", event => {
+      if (event.pointerId !== stick.pointer) return;
+      const x = event.clientX - stick.originX;
+      const y = event.clientY - stick.originY;
+      const length = Math.hypot(x, y);
+      const visualScale = length ? Math.min(1, 32 / length) : 0;
+      stick.x = length >= 6 ? x / length : 0;
+      stick.y = length >= 6 ? y / length : 0;
+      pad.style.setProperty("--stick-x", `${x * visualScale}px`);
+      pad.style.setProperty("--stick-y", `${y * visualScale}px`);
+    });
+
+    const primary = ui["phone-primary"];
+    primary.addEventListener("click", prepAction(place));
+    primary.addEventListener("pointerdown", event => {
+      if (inputMode !== "phone" || screen || (phase !== "wave" && phase !== "adventure") ||
+          firePointer !== null || event.button !== 0) return;
+      event.preventDefault();
+      primary.setPointerCapture(event.pointerId);
+      firePointer = event.pointerId;
+      primary.dataset.held = "true";
+      resumeAudio();
+      if (!rook.cooldown) fireWeapon();
+    });
+    for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      pad.addEventListener(name, event => { if (event.pointerId === stick.pointer) clearStick(); });
+      primary.addEventListener(name, event => { if (event.pointerId === firePointer) stopTouchFire(); });
     }
   }
 
   const actions = new Set([
     "Enter", "Escape", "Space", "Backspace", "Digit1", "Digit2", "Digit3",
-    "KeyF", "KeyU", "KeyE", "KeyQ", "KeyR", "KeyC", "KeyB", "KeyW", "KeyA", "KeyS", "KeyD",
+    "KeyF", "KeyU", "KeyE", "KeyQ", "KeyR", "KeyB", "KeyW", "KeyA", "KeyS", "KeyD",
     "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"
   ]);
   window.addEventListener("keydown", event => {
     const { code } = event;
     if (event.ctrlKey || event.metaKey || event.altKey || !actions.has(code)) return;
+    if (inputMode === "phone" && (code === "Enter" || code === "Space") && event.target?.tagName === "BUTTON") return;
     event.preventDefault();
     if (event.repeat) return;
     if (openingElapsed !== null) {
       if (code === "Enter" || code === "Escape") finishOpening();
+      return;
+    }
+    if (!inputMode) {
+      if (["ArrowLeft", "ArrowUp", "KeyA", "KeyW"].includes(code)) deviceChoice = "laptop";
+      if (["ArrowRight", "ArrowDown", "KeyD", "KeyS"].includes(code)) deviceChoice = "phone";
+      if (code === "Enter" || code === "Space") {
+        const focused = event.target?.id;
+        chooseDevice(focused === "device-phone" ? "phone" : focused === "device-laptop" ? "laptop" : deviceChoice);
+      } else if (code.startsWith("Arrow") || ["KeyA", "KeyW", "KeyD", "KeyS"].includes(code)) {
+        ui["device-" + deviceChoice].focus();
+      }
       return;
     }
     resumeAudio();
@@ -2970,24 +3269,14 @@
       return;
     }
     if (phase === "tutorial") { held.add(code); return; }
-    if (phase !== "prep" && phase !== "wave" && phase !== "adventure") return;
+    if (!canPlay()) return;
     held.add(code);
-    if (code === "Digit1") { run.weapon = 0; return; }
-    if (code === "Digit2") {
-      if (!run.hasSpread && !run.hasArc) return tell("Buy an upgrade gun at the booth.");
-      run.weapon = run.hasArc && (!run.hasSpread || run.weapon === 1) ? 2 : 1;
-      return;
-    }
-    if (code === "Digit3" || code === "KeyQ") return useSupply(supplies[0]);
+    if (["Digit1", "Digit2", "Digit3"].includes(code)) return useInventory(Number(code.slice(-1)) - 1);
+    if (code === "KeyQ") return useInventory(2);
     if (code === "KeyR" && phase !== "adventure") return useSupply(supplies[1]);
-    if (code === "KeyE") {
-      if (phase === "adventure") return interactAdventure();
-      if (phase === "wave") return tell("The supply booth opens during prep.");
-      if (!nearShop()) return tell("Find the green cross southeast of the engine.");
-      return openScreen("field");
-    }
+    if (code === "KeyE") return interact();
     if (phase !== "prep") return;
-    if (code === "KeyB") return openScreen("build", Math.max(0, turretKinds.indexOf(selected)));
+    if (code === "KeyB") return chooseTurret();
     if (code === "Space") place();
     if (code === "Backspace") selected = -1;
     if (code === "KeyF") repair();
@@ -2997,6 +3286,7 @@
   window.addEventListener("keyup", event => held.delete(event.code));
   function suspend() {
     held.clear();
+    clearTouchInput();
     if (phase === "prep" || phase === "wheel" || phase === "wave" || phase === "adventure") {
       saveProgress();
       if (!screen) openScreen("pause");
@@ -3035,6 +3325,7 @@
   for (const key of mapKeys) paintMission(Math.floor(key / 10), key % 10);
   paintMission(3, 4, true);
   applySettings();
+  bindTouchControls();
   showMenu();
   ui.game.inert = true;
   ui.opening.hidden = false;
@@ -3043,5 +3334,5 @@
   requestAnimationFrame(frame);
 })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a63b68a08cc0fb3a',t:'MTc5NjIyNTgwMg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a63b68a08cc0fb3a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>
